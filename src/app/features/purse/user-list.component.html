@@ -1,0 +1,46 @@
+<section class="panel">
+  <div class="panel-head">
+    <div>
+      <h2>Users & purse</h2>
+      <p class="lead">Select a user to view cash balance and full purse ledger (transactions).</p>
+    </div>
+    <button type="button" class="secondary" (click)="reload()" [disabled]="loading()">Refresh</button>
+  </div>
+
+  @if (errorMessage()) {
+    <p class="error" role="alert">{{ errorMessage() }}</p>
+  }
+
+  @if (loading()) {
+    <p class="hint">Loading users…</p>
+  } @else if (users().length) {
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Username</th>
+          <th>Role</th>
+          <th>Status</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (user of users(); track user.userId) {
+          <tr>
+            <td>{{ user.userId }}</td>
+            <td>{{ user.username }}</td>
+            <td>{{ user.role }}</td>
+            <td>
+              <span class="status" [attr.data-status]="user.status">{{ user.status }}</span>
+            </td>
+            <td class="actions">
+              <a [routerLink]="['/purse/users', user.userId]">View purse</a>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  } @else {
+    <p class="hint">No users found.</p>
+  }
+</section>

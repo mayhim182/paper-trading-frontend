@@ -1,0 +1,8 @@
+<section class="home">
+  <h1>Dashboard</h1>
+  @if (auth.currentUser(); as user) {
+    <p>Signed in as <strong>{{ user.username }}</strong> ({{ user.role }})</p>
+    <p class="hint">Admin modules (users, purse, trades, reports) will be added here.</p>
+    <button type="button" (click)="logout()">Sign out</button>
+  }
+</section>

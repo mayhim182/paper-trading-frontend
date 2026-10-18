@@ -1,0 +1,137 @@
+.panel {
+  background: #fff;
+  border: 1px solid #e2e4e8;
+  border-radius: 8px;
+  padding: 1.25rem 1.5rem;
+}
+
+h2 {
+  margin: 0 0 0.5rem;
+}
+
+.lead {
+  color: #444;
+  line-height: 1.45;
+}
+
+.hint {
+  font-size: 0.9rem;
+  color: #555;
+}
+
+.upload-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  margin: 1.25rem 0;
+}
+
+button {
+  padding: 0.55rem 1rem;
+  cursor: pointer;
+  border-radius: 6px;
+  border: 1px solid #1a4d8f;
+  background: #1a4d8f;
+  color: #fff;
+}
+
+button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.error {
+  color: #b00020;
+}
+
+.status-card {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid #eee;
+}
+
+.meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.75rem;
+  margin: 0 0 1rem;
+}
+
+.meta dt {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  color: #777;
+}
+
+.meta dd {
+  margin: 0.15rem 0 0;
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.15rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  background: #eee;
+}
+
+.badge[data-status='QUEUED'],
+.badge[data-status='PROCESSING'] {
+  background: #fff3cd;
+}
+
+.badge[data-status='COMPLETED'] {
+  background: #d4edda;
+}
+
+.badge[data-status='PARTIAL'] {
+  background: #ffe8cc;
+}
+
+.badge[data-status='FAILED'] {
+  background: #f8d7da;
+}
+
+.progress {
+  height: 8px;
+  background: #e9ecef;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.progress-bar {
+  height: 100%;
+  background: #1a4d8f;
+  transition: width 0.3s ease;
+}
+
+.progress-label {
+  font-size: 0.85rem;
+  color: #666;
+}
+
+.summary {
+  font-weight: 500;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  margin-top: 1rem;
+}
+
+th,
+td {
+  text-align: left;
+  padding: 0.5rem 0.4rem;
+  border-bottom: 1px solid #eee;
+}
+
+.error-cell {
+  color: #b00020;
+  max-width: 14rem;
+  word-break: break-word;
+}

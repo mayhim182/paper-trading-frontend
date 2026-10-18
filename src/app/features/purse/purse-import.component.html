@@ -1,0 +1,100 @@
+<section class="panel">
+  <h2>Purse CSV import</h2>
+  <p class="lead">
+    Upload a CSV to queue an async import. Rows must reference existing traders with
+    <strong>active</strong> profiles. Columns:
+    <code>username</code>, <code>transaction_type</code> (<code>CASH_IN</code> /
+    <code>CASH_OUT</code>), <code>amount</code>, optional <code>comment</code>.
+  </p>
+  <p class="hint">
+    <a href="/samples/purse-import-sample.csv" download>Download sample CSV</a>
+    (create matching users in the database before importing).
+  </p>
+
+  <div class="upload-row">
+    <input type="file" accept=".csv,text/csv" (change)="onFileChange($event)" />
+    <button type="button" (click)="upload()" [disabled]="uploading() || polling()">
+      {{ uploading() ? 'Uploading…' : polling() ? 'Processing…' : 'Upload & process' }}
+    </button>
+  </div>
+
+  @if (errorMessage()) {
+    <p class="error" role="alert">{{ errorMessage() }}</p>
+  }
+
+  @if (importResult(); as result) {
+    <div class="status-card">
+      <dl class="meta">
+        <div>
+          <dt>Import ID</dt>
+          <dd><code>{{ result.importId }}</code></dd>
+        </div>
+        <div>
+          <dt>Status</dt>
+          <dd>
+            <span class="badge" [attr.data-status]="result.status">{{ result.status }}</span>
+          </dd>
+        </div>
+        <div>
+          <dt>File</dt>
+          <dd>{{ result.fileName }}</dd>
+        </div>
+      </dl>
+
+      @if (progressPercent(result); as pct) {
+        <div class="progress">
+          <div class="progress-bar" [style.width.%]="pct"></div>
+        </div>
+        <p class="progress-label">
+          {{ result.progress.processedRows }} / {{ result.progress.totalRows }} rows
+        </p>
+      }
+
+      @if (result.fatalError) {
+        <p class="error">{{ result.fatalError }}</p>
+      }
+
+      @if (result.summary && result.summary.totalRows > 0) {
+        <p class="summary">
+          {{ result.summary.successRows }} succeeded · {{ result.summary.failedRows }} failed ·
+          {{ result.summary.totalRows }} total
+        </p>
+      }
+
+      @if (result.rows.length) {
+        <table>
+          <thead>
+            <tr>
+              <th>Line</th>
+              <th>Username</th>
+              <th>User ID</th>
+              <th>Status</th>
+              <th>Balance</th>
+              <th>Error</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of result.rows; track row.lineNumber) {
+              <tr>
+                <td>{{ row.lineNumber }}</td>
+                <td>{{ row.username ?? '—' }}</td>
+                <td>
+                  @if (row.userId) {
+                    <a [routerLink]="['/purse/users', row.userId]">
+                      {{ row.userId }}
+                    </a>
+                  } @else {
+                    —
+                  }
+                </td>
+                <td>{{ row.status }}</td>
+                <td>{{ row.newBalance ?? '—' }}</td>
+                <td class="error-cell">{{ row.error ?? '—' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </div>
+  }
+</section>

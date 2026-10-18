@@ -1,0 +1,29 @@
+<main class="login">
+  <h1>Paper Trade Admin</h1>
+  <p class="subtitle">Sign in to manage paper trading users and operations.</p>
+
+  <form (ngSubmit)="submit()" class="form">
+    <label>
+      Username
+      <input name="username" [(ngModel)]="username" autocomplete="username" required />
+    </label>
+    <label>
+      Password
+      <input
+        name="password"
+        type="password"
+        [(ngModel)]="password"
+        autocomplete="current-password"
+        required
+      />
+    </label>
+
+    @if (errorMessage()) {
+      <p class="error" role="alert">{{ errorMessage() }}</p>
+    }
+
+    <button type="submit" [disabled]="loading()">
+      {{ loading() ? 'Signing in…' : 'Sign in' }}
+    </button>
+  </form>
+</main>
