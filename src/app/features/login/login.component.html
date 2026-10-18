@@ -1,29 +1,34 @@
-<main class="login">
-  <h1>Paper Trade Admin</h1>
-  <p class="subtitle">Sign in to manage paper trading users and operations.</p>
+<main class="login-page">
+  <div class="login-card pt-card">
+    <div class="login-brand">
+      <span class="logo">PT</span>
+      <h1>Paper Trade</h1>
+      <p class="pt-lead">Admin sign-in</p>
+    </div>
 
-  <form (ngSubmit)="submit()" class="form">
-    <label>
-      Username
-      <input name="username" [(ngModel)]="username" autocomplete="username" required />
-    </label>
-    <label>
-      Password
-      <input
-        name="password"
-        type="password"
-        [(ngModel)]="password"
-        autocomplete="current-password"
-        required
-      />
-    </label>
+    <form (ngSubmit)="submit()" class="pt-form-grid">
+      <label>
+        Username
+        <input name="username" [(ngModel)]="username" autocomplete="username" required />
+      </label>
+      <label>
+        Password
+        <input
+          name="password"
+          type="password"
+          [(ngModel)]="password"
+          autocomplete="current-password"
+          required
+        />
+      </label>
 
-    @if (errorMessage()) {
-      <p class="error" role="alert">{{ errorMessage() }}</p>
-    }
+      @if (errorMessage()) {
+        <p class="pt-error full">{{ errorMessage() }}</p>
+      }
 
-    <button type="submit" [disabled]="loading()">
-      {{ loading() ? 'Signing in…' : 'Sign in' }}
-    </button>
-  </form>
+      <button type="submit" class="pt-btn pt-btn-primary full" [disabled]="loading()">
+        {{ loading() ? 'Signing in…' : 'Sign in' }}
+      </button>
+    </form>
+  </div>
 </main>

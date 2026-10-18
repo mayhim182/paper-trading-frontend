@@ -1,0 +1,27 @@
+.back {
+  margin: 0 0 0.35rem;
+}
+
+.back a {
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.label {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--pt-text-muted);
+  text-transform: uppercase;
+  margin-bottom: 0.2rem;
+}
+
+.trade-form h3,
+section h3 {
+  margin: 0 0 1rem;
+  font-size: 1rem;
+  grid-column: 1 / -1;
+}
+
+.full {
+  grid-column: 1 / -1;
+}

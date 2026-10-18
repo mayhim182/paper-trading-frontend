@@ -1,0 +1,18 @@
+h3 {
+  margin: 0 0 0.75rem;
+}
+
+.sync-label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-weight: 500;
+  margin-bottom: 1rem;
+}
+
+textarea {
+  font-family: inherit;
+  padding: 0.55rem;
+  border: 1px solid var(--pt-border);
+  border-radius: 8px;
+}

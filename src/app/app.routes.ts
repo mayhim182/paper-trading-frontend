@@ -1,10 +1,15 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
+import { AssetsComponent } from './features/assets/assets.component';
 import { LoginComponent } from './features/login/login.component';
 import { PurseImportComponent } from './features/purse/purse-import.component';
-import { UserListComponent } from './features/purse/user-list.component';
-import { UserPurseDetailComponent } from './features/purse/user-purse-detail.component';
+import { PurseImportsComponent } from './features/purse/purse-imports.component';
+import { LeaderboardComponent } from './features/reports/leaderboard.component';
 import { ShellComponent } from './features/shell/shell.component';
+import { TradesComponent } from './features/trades/trades.component';
+import { UserCreateComponent } from './features/users/user-create.component';
+import { UserDetailComponent } from './features/users/user-detail.component';
+import { UserListComponent } from './features/users/user-list.component';
 
 export const routes: Routes = [
   { path: 'login', component: LoginComponent },
@@ -13,11 +18,18 @@ export const routes: Routes = [
     component: ShellComponent,
     canActivate: [authGuard],
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'purse/users' },
+      { path: '', pathMatch: 'full', redirectTo: 'users' },
+      { path: 'users', component: UserListComponent },
+      { path: 'users/new', component: UserCreateComponent },
+      { path: 'users/:userId', component: UserDetailComponent },
       { path: 'purse/import', component: PurseImportComponent },
-      { path: 'purse/users', component: UserListComponent },
-      { path: 'purse/users/:userId', component: UserPurseDetailComponent },
-      { path: 'purse/lookup', redirectTo: 'purse/users', pathMatch: 'full' },
+      { path: 'purse/imports', component: PurseImportsComponent },
+      { path: 'trades', component: TradesComponent },
+      { path: 'assets', component: AssetsComponent },
+      { path: 'leaderboard', component: LeaderboardComponent },
+      { path: 'purse/users', redirectTo: 'users', pathMatch: 'full' },
+      { path: 'purse/users/:userId', redirectTo: 'users/:userId' },
+      { path: 'purse/lookup', redirectTo: 'users', pathMatch: 'full' },
     ],
   },
   { path: '**', redirectTo: '' },

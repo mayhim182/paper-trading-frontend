@@ -1,6 +1,6 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { UserListItem } from '../../core/models/user.model';
+import { UserSummary } from '../../core/models/user.model';
 import { UserService } from '../../core/services/user.service';
 
 @Component({
@@ -15,18 +15,24 @@ export class UserListComponent implements OnInit {
 
   loading = signal(true);
   errorMessage = signal<string | null>(null);
-  users = signal<UserListItem[]>([]);
+  users = signal<UserSummary[]>([]);
+  page = signal(0);
+  totalPages = signal(0);
+  totalElements = signal(0);
 
   ngOnInit(): void {
-    this.reload();
+    this.load(0);
   }
 
-  reload(): void {
+  load(page: number): void {
     this.loading.set(true);
     this.errorMessage.set(null);
-    this.usersApi.listUsers().subscribe({
-      next: (rows) => {
-        this.users.set(rows);
+    this.usersApi.listUsers(page, 20).subscribe({
+      next: (res) => {
+        this.users.set(res.content);
+        this.page.set(res.page);
+        this.totalPages.set(res.totalPages);
+        this.totalElements.set(res.totalElements);
         this.loading.set(false);
       },
       error: () => {
@@ -34,5 +40,11 @@ export class UserListComponent implements OnInit {
         this.errorMessage.set('Could not load users.');
       },
     });
+  }
+
+  statusClass(status: string | null): string {
+    if (status === 'active') return 'pt-badge pt-badge-active';
+    if (status === 'archived') return 'pt-badge pt-badge-archived';
+    return 'pt-badge pt-badge-inactive';
   }
 }

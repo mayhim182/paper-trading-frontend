@@ -30,6 +30,23 @@ export interface PurseImportRowOutcome {
   error: string | null;
 }
 
+export interface PurseImportSummary {
+  importId: string;
+  status: PurseImportStatus;
+  fileName: string;
+  uploadedBy: number;
+  createdAt: string;
+  finishedAt: string | null;
+}
+
+export interface PurseImportListResponse {
+  content: PurseImportSummary[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+}
+
 export interface PurseImportResponse {
   importId: string;
   status: PurseImportStatus;

@@ -1,8 +1,9 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { forkJoin, Observable, switchMap, takeWhile, timer } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
+  PurseImportListResponse,
   PurseImportResponse,
   PurseImportStatus,
   PurseSummaryResponse,
@@ -25,6 +26,11 @@ export class PurseService {
     const form = new FormData();
     form.append('file', file, file.name);
     return this.http.post<PurseImportResponse>(`${this.base}/purse/import`, form);
+  }
+
+  listImports(page = 0, size = 20): Observable<PurseImportListResponse> {
+    const params = new HttpParams().set('page', page).set('size', size);
+    return this.http.get<PurseImportListResponse>(`${this.base}/purse/imports`, { params });
   }
 
   getImport(importId: string): Observable<PurseImportResponse> {

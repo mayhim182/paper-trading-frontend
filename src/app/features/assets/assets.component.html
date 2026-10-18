@@ -1,0 +1,41 @@
+<div class="pt-page">
+  <header class="pt-page-header">
+    <div>
+      <h1>Assets</h1>
+      <p class="pt-lead">Scrip catalog — sync symbols before recording trades</p>
+    </div>
+  </header>
+
+  <section class="pt-card">
+    <h3>Sync symbols</h3>
+    <label class="sync-label">
+      Names (one per line or comma-separated)
+      <textarea rows="4" [(ngModel)]="namesInput"></textarea>
+    </label>
+    <button type="button" class="pt-btn pt-btn-primary" [disabled]="loading()" (click)="sync()">
+      {{ loading() ? 'Syncing…' : 'Sync to catalog' }}
+    </button>
+    @if (message()) {
+      <p class="pt-hint">{{ message() }}</p>
+    }
+  </section>
+
+  <section class="pt-card">
+    <table class="pt-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Name</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (a of assets(); track a.assetId) {
+          <tr>
+            <td>{{ a.assetId }}</td>
+            <td>{{ a.assetName }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </section>
+</div>

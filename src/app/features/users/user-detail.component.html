@@ -1,0 +1,214 @@
+<div class="pt-page">
+  @if (user(); as u) {
+    <header class="pt-page-header">
+      <div>
+        <p class="back"><a routerLink="/users">← Users</a></p>
+        <h1>{{ u.firstName }} {{ u.lastName }}</h1>
+        <p class="pt-lead">{{ '@' + u.username }} · ID {{ u.userId }} · {{ u.status }}</p>
+      </div>
+      <button
+        type="button"
+        class="pt-btn pt-btn-secondary"
+        [disabled]="statusPatch()"
+        (click)="toggleInactive()"
+      >
+        {{ u.status === 'active' ? 'Mark inactive' : 'Mark active' }}
+      </button>
+    </header>
+
+    <nav class="pt-tabs">
+      <button type="button" class="pt-tab" [class.active]="tab() === 'overview'" (click)="setTab('overview')">
+        Overview
+      </button>
+      <button type="button" class="pt-tab" [class.active]="tab() === 'purse'" (click)="setTab('purse')">
+        Purse
+      </button>
+      <button type="button" class="pt-tab" [class.active]="tab() === 'holdings'" (click)="setTab('holdings')">
+        Holdings
+      </button>
+      <button type="button" class="pt-tab" [class.active]="tab() === 'trades'" (click)="setTab('trades')">
+        Trades
+      </button>
+      <button type="button" class="pt-tab" [class.active]="tab() === 'reports'" (click)="setTab('reports')">
+        Reports
+      </button>
+    </nav>
+
+    @if (errorMessage()) {
+      <p class="pt-error">{{ errorMessage() }}</p>
+    }
+
+    @if (tab() === 'overview') {
+      <section class="pt-card pt-form-grid">
+        <div><span class="label">Email</span>{{ u.email ?? '—' }}</div>
+        <div><span class="label">Phone</span>{{ u.contactNumber ?? '—' }}</div>
+        <div><span class="label">DOB</span>{{ u.dateOfBirth }}</div>
+        <div><span class="label">Onboarded</span>{{ u.onboardingDate | date: 'medium' }}</div>
+      </section>
+    }
+
+    @if (tab() === 'purse' && purseSummary(); as s) {
+      <section class="pt-card">
+        <div class="pt-stat-grid">
+          <div class="pt-stat">
+            <span class="label">Balance</span>
+            <strong>{{ s.currentBalance }}</strong>
+          </div>
+          <div class="pt-stat">
+            <span class="label">Entries</span>
+            <strong>{{ s.transactionCount }}</strong>
+          </div>
+        </div>
+        <div class="pt-table-wrap">
+          <table class="pt-table">
+            <thead>
+              <tr>
+                <th>Type</th>
+                <th>Amount</th>
+                <th>Balance</th>
+                <th>Comment</th>
+                <th>When</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (tx of purseTx(); track tx.purseEntryId) {
+                <tr>
+                  <td>{{ tx.transactionType }}</td>
+                  <td>{{ tx.amount }}</td>
+                  <td>{{ tx.balance }}</td>
+                  <td>{{ tx.comment ?? '—' }}</td>
+                  <td>{{ tx.updatedAt | date: 'short' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+
+    @if (tab() === 'holdings') {
+      <section class="pt-card">
+        @if (holdings().length) {
+          <table class="pt-table">
+            <thead>
+              <tr>
+                <th>Asset</th>
+                <th>Qty</th>
+                <th>Cost basis</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (h of holdings(); track h.assetId) {
+                <tr>
+                  <td>{{ h.assetName }} (#{{ h.assetId }})</td>
+                  <td>{{ h.quantity }}</td>
+                  <td>{{ h.purchaseAmount }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        } @else {
+          <p class="pt-hint">No holdings yet.</p>
+        }
+      </section>
+    }
+
+    @if (tab() === 'trades') {
+      <section class="pt-card trade-form pt-form-grid">
+        <h3>Record trade</h3>
+        <label>
+          Asset
+          <select [(ngModel)]="tradeAssetId" name="asset">
+            <option [ngValue]="0" disabled>Select asset</option>
+            @for (a of assets(); track a.assetId) {
+              <option [ngValue]="a.assetId">{{ a.assetName }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          Side
+          <select [(ngModel)]="tradeSide" name="side">
+            <option value="BUY">BUY</option>
+            <option value="SELL">SELL</option>
+          </select>
+        </label>
+        <label>Quantity <input [(ngModel)]="tradeQty" name="qty" /></label>
+        <label>Amount <input [(ngModel)]="tradeAmount" name="amt" /></label>
+        <div class="full">
+          <button type="button" class="pt-btn pt-btn-primary" [disabled]="tradeSubmitting()" (click)="submitTrade()">
+            Submit trade
+          </button>
+        </div>
+      </section>
+      <section class="pt-card">
+        <h3>History</h3>
+        <table class="pt-table">
+          <thead>
+            <tr>
+              <th>Side</th>
+              <th>Asset</th>
+              <th>Qty</th>
+              <th>Amount</th>
+              <th>Time</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (t of trades(); track t.transactionId) {
+              <tr>
+                <td>{{ t.transactionType }}</td>
+                <td>{{ t.assetName }}</td>
+                <td>{{ t.quantity }}</td>
+                <td>{{ t.transactionAmount }}</td>
+                <td>{{ t.timestamp | date: 'short' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </section>
+    }
+
+    @if (tab() === 'reports') {
+      <section class="pt-card pt-form-grid">
+        <label>From (ISO) <input [(ngModel)]="reportFrom" name="from" /></label>
+        <label>To (ISO) <input [(ngModel)]="reportTo" name="to" /></label>
+        <div class="full">
+          <button type="button" class="pt-btn pt-btn-primary" (click)="runReports()">Run reports</button>
+        </div>
+      </section>
+      @if (reportPurse().length) {
+        <section class="pt-card">
+          <h3>Purse report</h3>
+          <table class="pt-table">
+            <tbody>
+              @for (r of reportPurse(); track r.purseEntryId) {
+                <tr>
+                  <td>{{ r.transactionType }}</td>
+                  <td>{{ r.amount }}</td>
+                  <td>{{ r.updatedAt | date: 'short' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </section>
+      }
+      @if (reportTrades().length) {
+        <section class="pt-card">
+          <h3>Trade report</h3>
+          <table class="pt-table">
+            <tbody>
+              @for (r of reportTrades(); track r.transactionId) {
+                <tr>
+                  <td>{{ r.transactionType }}</td>
+                  <td>{{ r.assetName }}</td>
+                  <td>{{ r.transactionAmount }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </section>
+      }
+    }
+  } @else if (loading()) {
+    <p class="pt-hint">Loading user…</p>
+  }
+</div>

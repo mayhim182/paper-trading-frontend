@@ -1,29 +1,31 @@
-<section class="panel">
-  <h2>Purse CSV import</h2>
-  <p class="lead">
-    Upload a CSV to queue an async import. Rows must reference existing traders with
-    <strong>active</strong> profiles. Columns:
-    <code>username</code>, <code>transaction_type</code> (<code>CASH_IN</code> /
-    <code>CASH_OUT</code>), <code>amount</code>, optional <code>comment</code>.
-  </p>
-  <p class="hint">
-    <a href="/samples/purse-import-sample.csv" download>Download sample CSV</a>
-    (create matching users in the database before importing).
-  </p>
+<div class="pt-page">
+  <header class="pt-page-header">
+    <div>
+      <h1>Purse CSV import</h1>
+      <p class="pt-lead">
+        Upload a CSV to queue an async import. Rows must reference <strong>active</strong> users.
+        Columns: <code>username</code>, <code>transaction_type</code>, <code>amount</code>, optional
+        <code>comment</code>.
+      </p>
+      <p class="pt-hint">
+        <a href="/samples/purse-import-sample.csv" download>Download sample CSV</a>
+      </p>
+    </div>
+  </header>
 
-  <div class="upload-row">
+  <section class="pt-card upload-row">
     <input type="file" accept=".csv,text/csv" (change)="onFileChange($event)" />
-    <button type="button" (click)="upload()" [disabled]="uploading() || polling()">
+    <button type="button" class="pt-btn pt-btn-primary" (click)="upload()" [disabled]="uploading() || polling()">
       {{ uploading() ? 'Uploading…' : polling() ? 'Processing…' : 'Upload & process' }}
     </button>
-  </div>
+  </section>
 
   @if (errorMessage()) {
-    <p class="error" role="alert">{{ errorMessage() }}</p>
+    <p class="pt-error">{{ errorMessage() }}</p>
   }
 
   @if (importResult(); as result) {
-    <div class="status-card">
+    <section class="pt-card status-card">
       <dl class="meta">
         <div>
           <dt>Import ID</dt>
@@ -31,9 +33,7 @@
         </div>
         <div>
           <dt>Status</dt>
-          <dd>
-            <span class="badge" [attr.data-status]="result.status">{{ result.status }}</span>
-          </dd>
+          <dd>{{ result.status }}</dd>
         </div>
         <div>
           <dt>File</dt>
@@ -51,50 +51,49 @@
       }
 
       @if (result.fatalError) {
-        <p class="error">{{ result.fatalError }}</p>
+        <p class="pt-error">{{ result.fatalError }}</p>
       }
 
       @if (result.summary && result.summary.totalRows > 0) {
         <p class="summary">
-          {{ result.summary.successRows }} succeeded · {{ result.summary.failedRows }} failed ·
-          {{ result.summary.totalRows }} total
+          {{ result.summary.successRows }} succeeded · {{ result.summary.failedRows }} failed
         </p>
       }
 
       @if (result.rows.length) {
-        <table>
-          <thead>
-            <tr>
-              <th>Line</th>
-              <th>Username</th>
-              <th>User ID</th>
-              <th>Status</th>
-              <th>Balance</th>
-              <th>Error</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (row of result.rows; track row.lineNumber) {
+        <div class="pt-table-wrap">
+          <table class="pt-table">
+            <thead>
               <tr>
-                <td>{{ row.lineNumber }}</td>
-                <td>{{ row.username ?? '—' }}</td>
-                <td>
-                  @if (row.userId) {
-                    <a [routerLink]="['/purse/users', row.userId]">
-                      {{ row.userId }}
-                    </a>
-                  } @else {
-                    —
-                  }
-                </td>
-                <td>{{ row.status }}</td>
-                <td>{{ row.newBalance ?? '—' }}</td>
-                <td class="error-cell">{{ row.error ?? '—' }}</td>
+                <th>Line</th>
+                <th>Username</th>
+                <th>User ID</th>
+                <th>Status</th>
+                <th>Balance</th>
+                <th>Error</th>
               </tr>
-            }
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              @for (row of result.rows; track row.lineNumber) {
+                <tr>
+                  <td>{{ row.lineNumber }}</td>
+                  <td>{{ row.username ?? '—' }}</td>
+                  <td>
+                    @if (row.userId) {
+                      <a [routerLink]="['/users', row.userId]">{{ row.userId }}</a>
+                    } @else {
+                      —
+                    }
+                  </td>
+                  <td>{{ row.status }}</td>
+                  <td>{{ row.newBalance ?? '—' }}</td>
+                  <td class="error-cell">{{ row.error ?? '—' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
       }
-    </div>
+    </section>
   }
-</section>
+</div>

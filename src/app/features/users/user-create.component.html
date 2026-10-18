@@ -1,0 +1,58 @@
+<div class="pt-page">
+  <header class="pt-page-header">
+    <div>
+      <p class="back"><a routerLink="/users">← Users</a></p>
+      <h1>New user</h1>
+      <p class="pt-lead">Onboard a paper trader with profile and login credentials.</p>
+    </div>
+  </header>
+
+  <form class="pt-card pt-form-grid" (ngSubmit)="submit()">
+    <label>
+      Username
+      <input name="username" [(ngModel)]="model.username" required minlength="3" />
+    </label>
+    <label>
+      Password
+      <input name="password" type="password" [(ngModel)]="model.password" required minlength="8" />
+    </label>
+    <label>
+      First name
+      <input name="firstName" [(ngModel)]="model.firstName" required />
+    </label>
+    <label>
+      Last name
+      <input name="lastName" [(ngModel)]="model.lastName" required />
+    </label>
+    <label>
+      Date of birth
+      <input name="dob" type="date" [(ngModel)]="model.dateOfBirth" required />
+    </label>
+    <label>
+      Email
+      <input name="email" type="email" [(ngModel)]="model.email" />
+    </label>
+    <label>
+      Phone
+      <input name="phone" [(ngModel)]="model.contactNumber" />
+    </label>
+    <label>
+      Status
+      <select name="status" [ngModel]="model.status" (ngModelChange)="setStatus($event)">
+        <option value="active">active</option>
+        <option value="inactive">inactive</option>
+        <option value="archived">archived</option>
+      </select>
+    </label>
+
+    @if (errorMessage()) {
+      <p class="pt-error full">{{ errorMessage() }}</p>
+    }
+
+    <div class="actions full">
+      <button type="submit" class="pt-btn pt-btn-primary" [disabled]="loading()">
+        {{ loading() ? 'Creating…' : 'Create user' }}
+      </button>
+    </div>
+  </form>
+</div>

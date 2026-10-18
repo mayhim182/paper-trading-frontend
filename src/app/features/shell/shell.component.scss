@@ -1,59 +1,115 @@
-.shell {
+.app-layout {
+  display: flex;
   min-height: 100vh;
-  background: #f6f7f9;
 }
 
-.header {
+.sidebar {
+  width: 15rem;
+  flex-shrink: 0;
+  background: var(--pt-bg);
+  color: #e2e8f0;
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  padding: 1.25rem 1rem;
+}
+
+.sidebar-brand {
+  display: flex;
   align-items: center;
-  gap: 1rem 1.5rem;
-  padding: 1rem 1.5rem;
-  background: #fff;
-  border-bottom: 1px solid #e2e4e8;
+  gap: 0.75rem;
+  padding: 0 0.5rem 1.25rem;
+  border-bottom: 1px solid rgb(255 255 255 / 8%);
+  margin-bottom: 1rem;
 }
 
-.brand h1 {
-  margin: 0;
-  font-size: 1.25rem;
-}
-
-.user-meta {
-  margin: 0.15rem 0 0;
-  font-size: 0.85rem;
-  color: #666;
-}
-
-.nav {
+.logo {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 8px;
+  background: linear-gradient(135deg, var(--pt-primary), var(--pt-accent));
   display: flex;
-  gap: 0.5rem;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: #fff;
+}
+
+.sidebar-brand strong {
+  display: block;
+  font-size: 0.95rem;
+}
+
+.sidebar-brand small {
+  color: #94a3b8;
+  font-size: 0.75rem;
+}
+
+.sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
   flex: 1;
 }
 
-.nav a {
-  padding: 0.45rem 0.75rem;
-  border-radius: 6px;
+.sidebar-nav a {
+  padding: 0.55rem 0.75rem;
+  border-radius: 8px;
+  color: #cbd5e1;
   text-decoration: none;
-  color: #333;
   font-weight: 500;
+  font-size: 0.9rem;
 }
 
-.nav a.active {
-  background: #e8eef8;
-  color: #1a4d8f;
+.sidebar-nav a:hover {
+  background: rgb(255 255 255 / 6%);
+  color: #fff;
+}
+
+.sidebar-nav a.active {
+  background: rgb(37 99 235 / 25%);
+  color: #fff;
+}
+
+.sidebar-footer {
+  border-top: 1px solid rgb(255 255 255 / 8%);
+  padding-top: 1rem;
+}
+
+.who {
+  margin: 0;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.role {
+  margin: 0.15rem 0 0.75rem;
+  font-size: 0.75rem;
+  color: #94a3b8;
 }
 
 .logout {
-  margin-left: auto;
-  padding: 0.45rem 0.85rem;
-  cursor: pointer;
-  border: 1px solid #ccc;
-  border-radius: 6px;
-  background: #fff;
+  width: 100%;
+  color: var(--pt-text);
 }
 
-.content {
-  max-width: 56rem;
-  margin: 0 auto;
-  padding: 1.5rem;
+.main {
+  flex: 1;
+  padding: 1.75rem 2rem;
+  overflow-x: auto;
+}
+
+@media (max-width: 768px) {
+  .app-layout {
+    flex-direction: column;
+  }
+
+  .sidebar {
+    width: 100%;
+  }
+
+  .sidebar-nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
 }

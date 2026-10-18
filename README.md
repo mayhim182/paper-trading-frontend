@@ -14,14 +14,21 @@ npm start
 
 Open `http://localhost:4200/`. Dev server proxies `/api` → `http://localhost:8080` (see `proxy.conf.json`). Login calls `POST /auth/login` and stores the JWT for `Authorization: Bearer` on later requests.
 
-## Admin UI (implemented)
+## Admin UI
 
-| Screen | Route | Backend APIs |
-|--------|-------|----------------|
-| Login | `/login` | `POST /auth/login`, `POST /auth/logout` |
-| Users & purse | `/purse/users` | `GET /users` |
-| Purse detail | `/purse/users/:userId` | `GET /users/{userId}/purse`, `GET /users/{userId}/purse/transactions` |
-| Purse import | `/purse/import` | `POST /users/purse/import`, `GET /users/purse/imports/{id}` (auto-poll) |
+| Screen | Route |
+|--------|--------|
+| Login | `/login` |
+| Users (paginated) | `/users` |
+| New user | `/users/new` |
+| User hub (overview, purse, holdings, trades, reports) | `/users/:userId` |
+| Purse import | `/purse/import` |
+| Purse import history | `/purse/imports` |
+| Trades + CSV import | `/trades` |
+| Assets sync + catalog | `/assets` |
+| Leaderboard | `/leaderboard` |
+
+Sidebar layout; shared design tokens in `src/styles.scss`. API calls use `/api` proxy to the Spring backend.
 
 Sample CSV for import: `public/samples/purse-import-sample.csv` (also in backend `samples/`).
 

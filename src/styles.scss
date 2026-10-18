@@ -1,1 +1,257 @@
-/* You can add global styles to this file, and also import other style files */
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap');
+
+:root {
+  --pt-bg: #0f1419;
+  --pt-bg-elevated: #1a2332;
+  --pt-surface: #ffffff;
+  --pt-surface-muted: #f4f6fa;
+  --pt-border: #e2e8f0;
+  --pt-text: #0f172a;
+  --pt-text-muted: #64748b;
+  --pt-primary: #2563eb;
+  --pt-primary-hover: #1d4ed8;
+  --pt-accent: #0ea5e9;
+  --pt-danger: #dc2626;
+  --pt-success: #16a34a;
+  --pt-warning: #d97706;
+  --pt-radius: 10px;
+  --pt-shadow: 0 1px 3px rgb(15 23 42 / 8%), 0 8px 24px rgb(15 23 42 / 6%);
+  --pt-font: 'DM Sans', system-ui, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  font-family: var(--pt-font);
+  color: var(--pt-text);
+  background: var(--pt-surface-muted);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  letter-spacing: -0.02em;
+}
+
+a {
+  color: var(--pt-primary);
+}
+
+.pt-page {
+  max-width: 72rem;
+}
+
+.pt-page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.pt-page-header h1 {
+  margin: 0 0 0.35rem;
+  font-size: 1.5rem;
+}
+
+.pt-lead {
+  margin: 0;
+  color: var(--pt-text-muted);
+  font-size: 0.95rem;
+}
+
+.pt-card {
+  background: var(--pt-surface);
+  border: 1px solid var(--pt-border);
+  border-radius: var(--pt-radius);
+  box-shadow: var(--pt-shadow);
+  padding: 1.25rem 1.5rem;
+}
+
+.pt-card + .pt-card {
+  margin-top: 1rem;
+}
+
+.pt-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.55rem 1rem;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.pt-btn-primary {
+  background: var(--pt-primary);
+  color: #fff;
+}
+
+.pt-btn-primary:hover:not(:disabled) {
+  background: var(--pt-primary-hover);
+}
+
+.pt-btn-secondary {
+  background: var(--pt-surface);
+  border-color: var(--pt-border);
+  color: var(--pt-text);
+}
+
+.pt-btn-secondary:hover:not(:disabled) {
+  background: var(--pt-surface-muted);
+}
+
+.pt-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.pt-error {
+  color: var(--pt-danger);
+  font-size: 0.9rem;
+}
+
+.pt-hint {
+  color: var(--pt-text-muted);
+  font-size: 0.9rem;
+}
+
+.pt-table-wrap {
+  overflow-x: auto;
+  margin-top: 1rem;
+}
+
+.pt-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.pt-table th {
+  text-align: left;
+  padding: 0.65rem 0.5rem;
+  border-bottom: 2px solid var(--pt-border);
+  color: var(--pt-text-muted);
+  font-weight: 600;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.pt-table td {
+  padding: 0.65rem 0.5rem;
+  border-bottom: 1px solid var(--pt-border);
+}
+
+.pt-badge {
+  display: inline-block;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.pt-badge-active {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.pt-badge-inactive {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.pt-badge-archived {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.pt-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 1rem;
+}
+
+.pt-form-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.pt-form-grid input,
+.pt-form-grid select,
+.pt-form-grid textarea {
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--pt-border);
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.9rem;
+}
+
+.pt-tabs {
+  display: flex;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--pt-border);
+  margin-bottom: 1.25rem;
+}
+
+.pt-tab {
+  padding: 0.6rem 1rem;
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--pt-text-muted);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+
+.pt-tab.active {
+  color: var(--pt-primary);
+  border-bottom-color: var(--pt-primary);
+}
+
+.pt-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.pt-stat {
+  padding: 0.85rem 1rem;
+  background: var(--pt-surface-muted);
+  border-radius: 8px;
+}
+
+.pt-stat .label {
+  display: block;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--pt-text-muted);
+  margin-bottom: 0.25rem;
+}
+
+.pt-stat strong {
+  font-size: 1.15rem;
+}

@@ -1,0 +1,37 @@
+<div class="pt-page">
+  <header class="pt-page-header">
+    <div>
+      <h1>Leaderboard</h1>
+      <p class="pt-lead">Ranked by current purse balance</p>
+    </div>
+  </header>
+
+  <section class="pt-card">
+    @if (loading()) {
+      <p class="pt-hint">Loading…</p>
+    } @else {
+      <table class="pt-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>User</th>
+            <th>Purse</th>
+            <th>Invested</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (e of entries(); track e.userId; let i = $index) {
+            <tr>
+              <td>{{ i + 1 }}</td>
+              <td>
+                <a [routerLink]="['/users', e.userId]">{{ e.username }}</a>
+              </td>
+              <td class="balance">{{ e.currentPurseBalance }}</td>
+              <td>{{ e.totalInvested }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </section>
+</div>
