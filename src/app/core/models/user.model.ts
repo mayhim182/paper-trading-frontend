@@ -26,12 +26,12 @@ export interface UserDetail {
   userId: number;
   username: string;
   role: UserRole;
-  onboardedBy: number | null;
-  onboardingDate: string | null;
+  createdBy: number | null;
+  createdAt: string | null;
   firstName: string;
   lastName: string;
-  dateOfBirth: string;
-  contactNumber: string | null;
+  dob: string;
+  phoneNumber: string | null;
   email: string | null;
   status: UserStatus;
 }

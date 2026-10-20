@@ -41,9 +41,9 @@
     @if (tab() === 'overview') {
       <section class="pt-card pt-form-grid">
         <div><span class="label">Email</span>{{ u.email ?? '—' }}</div>
-        <div><span class="label">Phone</span>{{ u.contactNumber ?? '—' }}</div>
-        <div><span class="label">DOB</span>{{ u.dateOfBirth }}</div>
-        <div><span class="label">Onboarded</span>{{ u.onboardingDate | date: 'medium' }}</div>
+        <div><span class="label">Phone</span>{{ u.phoneNumber ?? '—' }}</div>
+        <div><span class="label">DOB</span>{{ u.dob }}</div>
+        <div><span class="label">Onboarded</span>{{ u.createdAt | date: 'medium' }}</div>
       </section>
     }
 
