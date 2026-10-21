@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   Asset,
+  AssetListOptions,
   AssetListResponse,
   CreateAssetRequest,
   Holding,
@@ -16,8 +17,21 @@ export class AssetService {
 
   constructor(private readonly http: HttpClient) {}
 
-  listAssets(page = 0, size = 20): Observable<AssetListResponse> {
-    const params = new HttpParams().set('page', page).set('size', size);
+  listAssets(options: AssetListOptions = {}): Observable<AssetListResponse> {
+    const page = options.page ?? 0;
+    const size = options.size ?? 20;
+    let params = new HttpParams().set('page', page).set('size', size);
+
+    for (const filter of options.filters ?? []) {
+      params = params.set(`filter[${filter.field}][${filter.operator}]`, filter.value);
+    }
+
+    for (const sort of options.sorts ?? []) {
+      const token =
+        sort.direction === 'desc' ? `-${sort.field}` : `${sort.field},asc`;
+      params = params.append('sort', token);
+    }
+
     return this.http.get<AssetListResponse>(`${this.base}/assets`, { params });
   }
 

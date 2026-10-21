@@ -2,11 +2,44 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
   Asset,
+  AssetListFilter,
+  AssetListFilterField,
+  AssetListFilterOperator,
+  AssetListSort,
+  AssetListSortField,
   AssetStatus,
   AssetType,
   CreateAssetRequest,
 } from '../../core/models/asset.model';
 import { AssetService } from '../../core/services/asset.service';
+import {
+  ASSET_FILTER_FIELDS,
+  defaultOperatorForField,
+  FilterFieldConfig,
+  filterFieldConfig,
+  FilterValueKind,
+} from './asset-list-filter.config';
+
+interface SortPreset {
+  id: string;
+  label: string;
+  field: AssetListSortField | '';
+  direction: 'asc' | 'desc';
+}
+
+interface FilterChip {
+  key: string;
+  label: string;
+}
+
+const QUICK_SEARCH_CHIP_KEY = 'quick-symbol';
+
+interface FilterRowDraft {
+  id: number;
+  field: AssetListFilterField;
+  operator: AssetListFilterOperator;
+  value: string;
+}
 
 @Component({
   selector: 'app-assets',
@@ -17,6 +50,7 @@ import { AssetService } from '../../core/services/asset.service';
 })
 export class AssetsComponent implements OnInit {
   private readonly assetApi = inject(AssetService);
+  private nextFilterRowId = 1;
 
   assets = signal<Asset[]>([]);
   loading = signal(true);
@@ -24,6 +58,18 @@ export class AssetsComponent implements OnInit {
   page = signal(0);
   totalPages = signal(0);
   totalElements = signal(0);
+
+  activeFilters = signal<AssetListFilter[]>([]);
+  activeSorts = signal<AssetListSort[]>([]);
+  filterChips = signal<FilterChip[]>([]);
+
+  showCreateForm = signal(false);
+  showFiltersPanel = signal(false);
+
+  filterRows: FilterRowDraft[] = [this.newFilterRow()];
+  quickSearch = '';
+
+  sortPresetId = 'default';
 
   createModel: CreateAssetRequest = {
     assetIdentifierSymbol: '',
@@ -43,8 +89,19 @@ export class AssetsComponent implements OnInit {
   patchLoading = signal(false);
   patchError = signal<string | null>(null);
 
+  readonly filterFields = ASSET_FILTER_FIELDS;
   readonly assetTypes: AssetType[] = ['EQUITY', 'FUTURE', 'OPTION'];
   readonly assetStatuses: AssetStatus[] = ['ACTIVE', 'INACTIVE', 'DELISTED'];
+  readonly sortPresets: SortPreset[] = [
+    { id: 'default', label: 'ID (default)', field: '', direction: 'asc' },
+    { id: 'symbol-asc', label: 'Symbol A → Z', field: 'assetIdentifierSymbol', direction: 'asc' },
+    { id: 'symbol-desc', label: 'Symbol Z → A', field: 'assetIdentifierSymbol', direction: 'desc' },
+    { id: 'name-asc', label: 'Name A → Z', field: 'assetName', direction: 'asc' },
+    { id: 'name-desc', label: 'Name Z → A', field: 'assetName', direction: 'desc' },
+    { id: 'price-asc', label: 'Price low → high', field: 'assetPrice', direction: 'asc' },
+    { id: 'price-desc', label: 'Price high → low', field: 'assetPrice', direction: 'desc' },
+    { id: 'status-asc', label: 'Status A → Z', field: 'status', direction: 'asc' },
+  ];
 
   ngOnInit(): void {
     this.load(0);
@@ -53,19 +110,150 @@ export class AssetsComponent implements OnInit {
   load(page: number): void {
     this.loading.set(true);
     this.errorMessage.set(null);
-    this.assetApi.listAssets(page, 20).subscribe({
-      next: (res) => {
-        this.assets.set(res.content);
-        this.page.set(res.page);
-        this.totalPages.set(res.totalPages);
-        this.totalElements.set(res.totalElements);
-        this.loading.set(false);
-      },
-      error: () => {
-        this.loading.set(false);
-        this.errorMessage.set('Could not load assets.');
-      },
-    });
+    this.assetApi
+      .listAssets({
+        page,
+        size: 20,
+        filters: this.activeFilters(),
+        sorts: this.activeSorts(),
+      })
+      .subscribe({
+        next: (res) => {
+          this.assets.set(res.content);
+          this.page.set(res.page);
+          this.totalPages.set(res.totalPages);
+          this.totalElements.set(res.totalElements);
+          this.loading.set(false);
+        },
+        error: (err) => {
+          this.loading.set(false);
+          this.errorMessage.set(err.error?.message ?? 'Could not load assets.');
+        },
+      });
+  }
+
+  applyListQuery(): void {
+    const filters: AssetListFilter[] = [];
+    const chips: FilterChip[] = [];
+
+    const quickSymbol = this.quickSearch.trim();
+    if (quickSymbol) {
+      filters.push({
+        field: 'assetIdentifierSymbol',
+        operator: 'contains',
+        value: quickSymbol,
+      });
+      chips.push({
+        key: QUICK_SEARCH_CHIP_KEY,
+        label: `Symbol contains “${quickSymbol}”`,
+      });
+    }
+
+    for (const row of this.filterRows) {
+      const value = row.value.trim();
+      if (!value) continue;
+      filters.push({ field: row.field, operator: row.operator, value });
+      chips.push({
+        key: `row-${row.id}`,
+        label: this.filterRowLabel(row),
+      });
+    }
+
+    const preset = this.sortPresets.find((p) => p.id === this.sortPresetId) ?? this.sortPresets[0];
+    const sorts: AssetListSort[] = [];
+    if (preset.field) {
+      sorts.push({ field: preset.field, direction: preset.direction });
+    }
+
+    this.activeFilters.set(filters);
+    this.activeSorts.set(sorts);
+    this.filterChips.set(chips);
+    this.load(0);
+  }
+
+  onSortChange(): void {
+    if (!this.loading()) {
+      this.applyListQuery();
+    }
+  }
+
+  clearFilters(): void {
+    this.quickSearch = '';
+    this.filterRows = [this.newFilterRow()];
+    this.sortPresetId = 'default';
+    this.activeFilters.set([]);
+    this.activeSorts.set([]);
+    this.filterChips.set([]);
+    this.load(0);
+  }
+
+  removeChip(chipKey: string): void {
+    if (chipKey === QUICK_SEARCH_CHIP_KEY) {
+      this.quickSearch = '';
+    } else if (chipKey.startsWith('row-')) {
+      const rowId = Number(chipKey.slice(4));
+      const row = this.filterRows.find((r) => r.id === rowId);
+      if (row) {
+        row.value = '';
+      }
+      if (!this.filterRows.some((r) => r.value.trim())) {
+        this.filterRows = [this.newFilterRow()];
+      }
+    }
+    this.applyListQuery();
+  }
+
+  addFilterRow(): void {
+    this.filterRows = [...this.filterRows, this.newFilterRow()];
+  }
+
+  removeFilterRow(rowId: number): void {
+    if (this.filterRows.length === 1) {
+      this.filterRows = [this.newFilterRow()];
+      return;
+    }
+    this.filterRows = this.filterRows.filter((r) => r.id !== rowId);
+  }
+
+  onRowFieldChange(row: FilterRowDraft): void {
+    row.operator = defaultOperatorForField(row.field);
+    row.value = '';
+  }
+
+  onRowOperatorChange(row: FilterRowDraft): void {
+    row.value = '';
+  }
+
+  operatorsForRow(row: FilterRowDraft): FilterFieldConfig['operators'] {
+    return filterFieldConfig(row.field).operators;
+  }
+
+  valueKindForRow(row: FilterRowDraft): FilterValueKind {
+    const kind = filterFieldConfig(row.field).valueKind;
+    if (kind === 'assetType' || kind === 'assetStatus') {
+      return row.operator === 'in' ? 'text' : kind;
+    }
+    return kind;
+  }
+
+  valuePlaceholder(row: FilterRowDraft): string {
+    if (row.operator === 'in') {
+      return row.field === 'assetType' ? 'EQUITY,FUTURE' : 'ACTIVE,INACTIVE';
+    }
+    if (filterFieldConfig(row.field).valueKind === 'number') {
+      return 'e.g. 1500.25';
+    }
+    return 'Value';
+  }
+
+  toggleCreateForm(): void {
+    this.showCreateForm.update((v) => !v);
+    this.createError.set(null);
+    this.createSuccess.set(null);
+  }
+
+  toggleFiltersPanel(): void {
+    this.showFiltersPanel.update((v) => !v);
   }
 
   create(): void {
@@ -95,6 +283,7 @@ export class AssetsComponent implements OnInit {
           assetPrice: 0,
           status: 'ACTIVE',
         };
+        this.showCreateForm.set(false);
         this.load(0);
       },
       error: (err) => {
@@ -157,5 +346,23 @@ export class AssetsComponent implements OnInit {
     if (status === 'ACTIVE') return 'pt-badge pt-badge-active';
     if (status === 'DELISTED') return 'pt-badge pt-badge-archived';
     return 'pt-badge pt-badge-inactive';
+  }
+
+  private newFilterRow(): FilterRowDraft {
+    const field: AssetListFilterField = 'assetIdentifierSymbol';
+    return {
+      id: this.nextFilterRowId++,
+      field,
+      operator: defaultOperatorForField(field),
+      value: '',
+    };
+  }
+
+  private filterRowLabel(row: FilterRowDraft): string {
+    const fieldLabel = filterFieldConfig(row.field).label;
+    const opLabel =
+      filterFieldConfig(row.field).operators.find((o) => o.value === row.operator)?.label.toLowerCase() ??
+      row.operator;
+    return `${fieldLabel} ${opLabel} “${row.value.trim()}”`;
   }
 }

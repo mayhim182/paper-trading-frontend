@@ -18,6 +18,48 @@ export interface AssetListResponse {
   totalPages: number;
 }
 
+export type AssetListFilterField =
+  | 'assetIdentifierSymbol'
+  | 'assetName'
+  | 'assetType'
+  | 'assetPrice'
+  | 'status';
+
+export type AssetListStringFilterOperator = 'eq' | 'ne' | 'contains' | 'startsWith';
+
+export type AssetListFilterOperator =
+  | AssetListStringFilterOperator
+  | 'gt'
+  | 'gte'
+  | 'lt'
+  | 'lte'
+  | 'in';
+
+export interface AssetListFilter {
+  field: AssetListFilterField;
+  operator: AssetListFilterOperator;
+  value: string;
+}
+
+export type AssetListSortField =
+  | 'assetIdentifierSymbol'
+  | 'assetName'
+  | 'assetType'
+  | 'assetPrice'
+  | 'status';
+
+export interface AssetListSort {
+  field: AssetListSortField;
+  direction: 'asc' | 'desc';
+}
+
+export interface AssetListOptions {
+  page?: number;
+  size?: number;
+  filters?: AssetListFilter[];
+  sorts?: AssetListSort[];
+}
+
 export interface CreateAssetRequest {
   assetIdentifierSymbol: string;
   assetName: string;

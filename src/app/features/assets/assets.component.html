@@ -2,80 +2,229 @@
   <header class="pt-page-header">
     <div>
       <h1>Assets</h1>
-      <p class="pt-lead">{{ totalElements() }} scrips in catalog · create and update prices or status</p>
+      <p class="pt-lead">{{ totalElements() }} scrips in catalog</p>
     </div>
+    <button type="button" class="pt-btn pt-btn-primary" (click)="toggleCreateForm()">
+      {{ showCreateForm() ? 'Close' : '+ New asset' }}
+    </button>
   </header>
 
-  <form class="pt-card pt-form-grid" (ngSubmit)="create()">
-    <h3 class="full">New asset</h3>
-    <label>
-      Symbol
-      <input
-        name="symbol"
-        [(ngModel)]="createModel.assetIdentifierSymbol"
-        required
-        maxlength="64"
-        placeholder="e.g. RELIANCE"
-      />
-    </label>
-    <label>
-      Name
-      <input
-        name="assetName"
-        [(ngModel)]="createModel.assetName"
-        required
-        maxlength="255"
-        placeholder="Reliance Industries Ltd"
-      />
-    </label>
-    <label>
-      Type
-      <select name="assetType" [(ngModel)]="createModel.assetType">
-        @for (t of assetTypes; track t) {
-          <option [ngValue]="t">{{ t }}</option>
-        }
-      </select>
-    </label>
-    <label>
-      Price
-      <input
-        name="assetPrice"
-        type="number"
-        step="0.0001"
-        min="0.0001"
-        [(ngModel)]="createModel.assetPrice"
-        required
-      />
-    </label>
-    <label>
-      Status
-      <select name="createStatus" [(ngModel)]="createModel.status">
-        @for (s of assetStatuses; track s) {
-          <option [ngValue]="s">{{ s }}</option>
-        }
-      </select>
-    </label>
+  @if (showCreateForm()) {
+    <form class="pt-card pt-form-grid create-panel" (ngSubmit)="create()">
+      <h3 class="full">New asset</h3>
+      <label>
+        Symbol
+        <input
+          name="symbol"
+          [(ngModel)]="createModel.assetIdentifierSymbol"
+          required
+          maxlength="64"
+          placeholder="e.g. RELIANCE"
+        />
+      </label>
+      <label>
+        Name
+        <input
+          name="assetName"
+          [(ngModel)]="createModel.assetName"
+          required
+          maxlength="255"
+          placeholder="Reliance Industries Ltd"
+        />
+      </label>
+      <label>
+        Type
+        <select name="assetType" [(ngModel)]="createModel.assetType">
+          @for (t of assetTypes; track t) {
+            <option [ngValue]="t">{{ t }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        Price
+        <input
+          name="assetPrice"
+          type="number"
+          step="0.0001"
+          min="0.0001"
+          [(ngModel)]="createModel.assetPrice"
+          required
+        />
+      </label>
+      <label>
+        Status
+        <select name="createStatus" [(ngModel)]="createModel.status">
+          @for (s of assetStatuses; track s) {
+            <option [ngValue]="s">{{ s }}</option>
+          }
+        </select>
+      </label>
 
-    @if (createError()) {
-      <p class="pt-error full">{{ createError() }}</p>
-    }
-    @if (createSuccess()) {
-      <p class="pt-hint full">{{ createSuccess() }}</p>
-    }
+      @if (createError()) {
+        <p class="pt-error full">{{ createError() }}</p>
+      }
+      @if (createSuccess()) {
+        <p class="pt-hint full">{{ createSuccess() }}</p>
+      }
 
-    <div class="actions full">
-      <button type="submit" class="pt-btn pt-btn-primary" [disabled]="createLoading()">
-        {{ createLoading() ? 'Creating…' : 'Create asset' }}
+      <div class="actions full">
+        <button type="submit" class="pt-btn pt-btn-primary" [disabled]="createLoading()">
+          {{ createLoading() ? 'Creating…' : 'Create asset' }}
+        </button>
+        <button type="button" class="pt-btn pt-btn-secondary" (click)="toggleCreateForm()">Cancel</button>
+      </div>
+    </form>
+  }
+
+  <section class="pt-card catalog">
+    <div class="toolbar">
+      <form class="search-form" (ngSubmit)="applyListQuery()">
+        <input
+          name="quickSearch"
+          [(ngModel)]="quickSearch"
+          placeholder="Search by symbol…"
+          aria-label="Search by symbol"
+        />
+        <button type="submit" class="pt-btn pt-btn-primary">Search</button>
+      </form>
+
+      <div class="toolbar-actions">
+      <label class="sort-control">
+        <span class="sort-label">Sort</span>
+        <select name="sortPreset" [(ngModel)]="sortPresetId" (ngModelChange)="onSortChange()">
+          @for (preset of sortPresets; track preset.id) {
+            <option [ngValue]="preset.id">{{ preset.label }}</option>
+          }
+        </select>
+      </label>
+
+      <button
+        type="button"
+        class="pt-btn pt-btn-secondary filters-toggle"
+        [class.active]="showFiltersPanel()"
+        (click)="toggleFiltersPanel()"
+      >
+        Filters
+        @if (filterChips().length) {
+          <span class="filter-count">{{ filterChips().length }}</span>
+        }
       </button>
+      </div>
     </div>
-  </form>
 
-  <section class="pt-card">
+    @if (filterChips().length) {
+      <div class="chip-row">
+        @for (chip of filterChips(); track chip.key) {
+          <button type="button" class="chip" (click)="removeChip(chip.key)">
+            {{ chip.label }}
+            <span class="chip-remove" aria-hidden="true">×</span>
+          </button>
+        }
+        <button type="button" class="chip chip-clear" (click)="clearFilters()">Clear all</button>
+      </div>
+    }
+
+    @if (showFiltersPanel()) {
+      <form class="filters-panel" (ngSubmit)="applyListQuery()">
+        <p class="filters-intro">Add one condition per line. Only rows with a value are applied.</p>
+
+        <div class="filter-rows">
+          @for (row of filterRows; track row.id) {
+            <div class="filter-row">
+              <label class="filter-cell">
+                <span class="cell-label">Field</span>
+                <select
+                  [name]="'field-' + row.id"
+                  [(ngModel)]="row.field"
+                  (ngModelChange)="onRowFieldChange(row)"
+                >
+                  @for (f of filterFields; track f.field) {
+                    <option [ngValue]="f.field">{{ f.label }}</option>
+                  }
+                </select>
+              </label>
+
+              <label class="filter-cell">
+                <span class="cell-label">Operator</span>
+                <select
+                  [name]="'operator-' + row.id"
+                  [(ngModel)]="row.operator"
+                  (ngModelChange)="onRowOperatorChange(row)"
+                >
+                  @for (op of operatorsForRow(row); track op.value) {
+                    <option [ngValue]="op.value">{{ op.label }}</option>
+                  }
+                </select>
+              </label>
+
+              <label class="filter-cell filter-cell-value">
+                <span class="cell-label">Value</span>
+                @switch (valueKindForRow(row)) {
+                  @case ('assetType') {
+                    <select [name]="'value-' + row.id" [(ngModel)]="row.value">
+                      <option value="" disabled>Select type</option>
+                      @for (t of assetTypes; track t) {
+                        <option [ngValue]="t">{{ t }}</option>
+                      }
+                    </select>
+                  }
+                  @case ('assetStatus') {
+                    <select [name]="'value-' + row.id" [(ngModel)]="row.value">
+                      <option value="" disabled>Select status</option>
+                      @for (s of assetStatuses; track s) {
+                        <option [ngValue]="s">{{ s }}</option>
+                      }
+                    </select>
+                  }
+                  @case ('number') {
+                    <input
+                      [name]="'value-' + row.id"
+                      type="number"
+                      step="0.0001"
+                      [(ngModel)]="row.value"
+                      [placeholder]="valuePlaceholder(row)"
+                    />
+                  }
+                  @default {
+                    <input
+                      [name]="'value-' + row.id"
+                      type="text"
+                      [(ngModel)]="row.value"
+                      [placeholder]="valuePlaceholder(row)"
+                    />
+                  }
+                }
+              </label>
+
+              <button
+                type="button"
+                class="row-remove"
+                aria-label="Remove filter row"
+                (click)="removeFilterRow(row.id)"
+              >
+                Remove
+              </button>
+            </div>
+          }
+        </div>
+
+        <div class="filters-footer">
+          <button type="button" class="pt-btn pt-btn-secondary" (click)="addFilterRow()">+ Add condition</button>
+          <div class="filters-actions">
+            <button type="submit" class="pt-btn pt-btn-primary">Apply filters</button>
+            <button type="button" class="pt-btn pt-btn-secondary" (click)="clearFilters()">Reset</button>
+          </div>
+        </div>
+      </form>
+    }
+
     @if (errorMessage()) {
-      <p class="pt-error">{{ errorMessage() }}</p>
+      <p class="pt-error list-error">{{ errorMessage() }}</p>
     }
     @if (loading()) {
-      <p class="pt-hint">Loading…</p>
+      <p class="pt-hint list-state">Loading…</p>
+    } @else if (!assets().length) {
+      <p class="pt-hint list-state">No assets match your criteria.</p>
     } @else {
       <div class="pt-table-wrap">
         <table class="pt-table">
@@ -85,7 +234,7 @@
               <th>Symbol</th>
               <th>Name</th>
               <th>Type</th>
-              <th>Price</th>
+              <th class="num">Price</th>
               <th>Status</th>
               <th></th>
             </tr>
@@ -93,15 +242,15 @@
           <tbody>
             @for (a of assets(); track a.assetId) {
               <tr>
-                <td>{{ a.assetId }}</td>
-                <td>{{ a.assetIdentifierSymbol }}</td>
+                <td class="muted">{{ a.assetId }}</td>
+                <td class="symbol">{{ a.assetIdentifierSymbol }}</td>
                 <td>{{ a.assetName }}</td>
                 <td>{{ a.assetType }}</td>
-                <td>{{ a.assetPrice }}</td>
+                <td class="num">{{ a.assetPrice }}</td>
                 <td>
                   <span [class]="statusClass(a.status)">{{ a.status }}</span>
                 </td>
-                <td class="actions">
+                <td class="row-actions">
                   <button type="button" class="link-btn" (click)="startEdit(a)">Edit</button>
                 </td>
               </tr>
@@ -132,40 +281,53 @@
       }
     }
   </section>
+</div>
 
-  @if (editingId() !== null) {
-    <section class="pt-card pt-form-grid">
-      <h3 class="full">
-        Edit asset
-        @if (editingAsset(); as asset) {
-          <span class="edit-subtitle">{{ asset.assetIdentifierSymbol }} · {{ asset.assetName }}</span>
-        }
-      </h3>
+@if (editingId() !== null) {
+  <div class="modal-backdrop" (click)="cancelEdit()" role="presentation">
+    <div
+      class="modal pt-card"
+      role="dialog"
+      aria-labelledby="edit-asset-title"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="modal-header">
+        <div>
+          <h3 id="edit-asset-title">Edit asset</h3>
+          @if (editingAsset(); as asset) {
+            <p class="modal-subtitle">{{ asset.assetIdentifierSymbol }} · {{ asset.assetName }}</p>
+          }
+        </div>
+        <button type="button" class="modal-close" aria-label="Close" (click)="cancelEdit()">×</button>
+      </header>
+
       @if (patchLoading() && !editingAsset()) {
-        <p class="pt-hint full">Loading…</p>
+        <p class="pt-hint">Loading…</p>
       } @else {
-        <label>
-          Price
-          <input
-            name="patchPrice"
-            type="number"
-            step="0.0001"
-            min="0.0001"
-            [(ngModel)]="patchPrice"
-          />
-        </label>
-        <label>
-          Status
-          <select name="patchStatus" [(ngModel)]="patchStatus">
-            @for (s of assetStatuses; track s) {
-              <option [ngValue]="s">{{ s }}</option>
-            }
-          </select>
-        </label>
+        <div class="modal-body pt-form-grid">
+          <label>
+            Price
+            <input
+              name="patchPrice"
+              type="number"
+              step="0.0001"
+              min="0.0001"
+              [(ngModel)]="patchPrice"
+            />
+          </label>
+          <label>
+            Status
+            <select name="patchStatus" [(ngModel)]="patchStatus">
+              @for (s of assetStatuses; track s) {
+                <option [ngValue]="s">{{ s }}</option>
+              }
+            </select>
+          </label>
+        </div>
         @if (patchError()) {
-          <p class="pt-error full">{{ patchError() }}</p>
+          <p class="pt-error">{{ patchError() }}</p>
         }
-        <div class="actions full">
+        <footer class="modal-footer">
           <button
             type="button"
             class="pt-btn pt-btn-primary"
@@ -175,8 +337,8 @@
             {{ patchLoading() ? 'Saving…' : 'Save changes' }}
           </button>
           <button type="button" class="pt-btn pt-btn-secondary" (click)="cancelEdit()">Cancel</button>
-        </div>
+        </footer>
       }
-    </section>
-  }
-</div>
+    </div>
+  </div>
+}
