@@ -1,8 +1,14 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { Asset, AssetSyncRequest, Holding } from '../models/asset.model';
+import {
+  Asset,
+  AssetListResponse,
+  CreateAssetRequest,
+  Holding,
+  PatchAssetRequest,
+} from '../models/asset.model';
 
 @Injectable({ providedIn: 'root' })
 export class AssetService {
@@ -10,12 +16,21 @@ export class AssetService {
 
   constructor(private readonly http: HttpClient) {}
 
-  listAssets(): Observable<Asset[]> {
-    return this.http.get<Asset[]>(`${this.base}/assets`);
+  listAssets(page = 0, size = 20): Observable<AssetListResponse> {
+    const params = new HttpParams().set('page', page).set('size', size);
+    return this.http.get<AssetListResponse>(`${this.base}/assets`, { params });
   }
 
-  syncAssets(body: AssetSyncRequest): Observable<Asset[]> {
-    return this.http.post<Asset[]>(`${this.base}/assets/sync`, body);
+  getAsset(assetId: number): Observable<Asset> {
+    return this.http.get<Asset>(`${this.base}/assets/${assetId}`);
+  }
+
+  createAsset(body: CreateAssetRequest): Observable<Asset> {
+    return this.http.post<Asset>(`${this.base}/assets`, body);
+  }
+
+  patchAsset(assetId: number, body: PatchAssetRequest): Observable<Asset> {
+    return this.http.patch<Asset>(`${this.base}/assets/${assetId}`, body);
   }
 
   getHoldings(userId: number): Observable<Holding[]> {

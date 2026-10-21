@@ -2,40 +2,181 @@
   <header class="pt-page-header">
     <div>
       <h1>Assets</h1>
-      <p class="pt-lead">Scrip catalog — sync symbols before recording trades</p>
+      <p class="pt-lead">{{ totalElements() }} scrips in catalog · create and update prices or status</p>
     </div>
   </header>
 
-  <section class="pt-card">
-    <h3>Sync symbols</h3>
-    <label class="sync-label">
-      Names (one per line or comma-separated)
-      <textarea rows="4" [(ngModel)]="namesInput"></textarea>
+  <form class="pt-card pt-form-grid" (ngSubmit)="create()">
+    <h3 class="full">New asset</h3>
+    <label>
+      Symbol
+      <input
+        name="symbol"
+        [(ngModel)]="createModel.assetIdentifierSymbol"
+        required
+        maxlength="64"
+        placeholder="e.g. RELIANCE"
+      />
     </label>
-    <button type="button" class="pt-btn pt-btn-primary" [disabled]="loading()" (click)="sync()">
-      {{ loading() ? 'Syncing…' : 'Sync to catalog' }}
-    </button>
-    @if (message()) {
-      <p class="pt-hint">{{ message() }}</p>
+    <label>
+      Name
+      <input
+        name="assetName"
+        [(ngModel)]="createModel.assetName"
+        required
+        maxlength="255"
+        placeholder="Reliance Industries Ltd"
+      />
+    </label>
+    <label>
+      Type
+      <select name="assetType" [(ngModel)]="createModel.assetType">
+        @for (t of assetTypes; track t) {
+          <option [ngValue]="t">{{ t }}</option>
+        }
+      </select>
+    </label>
+    <label>
+      Price
+      <input
+        name="assetPrice"
+        type="number"
+        step="0.0001"
+        min="0.0001"
+        [(ngModel)]="createModel.assetPrice"
+        required
+      />
+    </label>
+    <label>
+      Status
+      <select name="createStatus" [(ngModel)]="createModel.status">
+        @for (s of assetStatuses; track s) {
+          <option [ngValue]="s">{{ s }}</option>
+        }
+      </select>
+    </label>
+
+    @if (createError()) {
+      <p class="pt-error full">{{ createError() }}</p>
+    }
+    @if (createSuccess()) {
+      <p class="pt-hint full">{{ createSuccess() }}</p>
+    }
+
+    <div class="actions full">
+      <button type="submit" class="pt-btn pt-btn-primary" [disabled]="createLoading()">
+        {{ createLoading() ? 'Creating…' : 'Create asset' }}
+      </button>
+    </div>
+  </form>
+
+  <section class="pt-card">
+    @if (errorMessage()) {
+      <p class="pt-error">{{ errorMessage() }}</p>
+    }
+    @if (loading()) {
+      <p class="pt-hint">Loading…</p>
+    } @else {
+      <div class="pt-table-wrap">
+        <table class="pt-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Symbol</th>
+              <th>Name</th>
+              <th>Type</th>
+              <th>Price</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (a of assets(); track a.assetId) {
+              <tr>
+                <td>{{ a.assetId }}</td>
+                <td>{{ a.assetIdentifierSymbol }}</td>
+                <td>{{ a.assetName }}</td>
+                <td>{{ a.assetType }}</td>
+                <td>{{ a.assetPrice }}</td>
+                <td>
+                  <span [class]="statusClass(a.status)">{{ a.status }}</span>
+                </td>
+                <td class="actions">
+                  <button type="button" class="link-btn" (click)="startEdit(a)">Edit</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (totalPages() > 1) {
+        <div class="pager">
+          <button
+            type="button"
+            class="pt-btn pt-btn-secondary"
+            [disabled]="page() === 0"
+            (click)="load(page() - 1)"
+          >
+            Previous
+          </button>
+          <span>Page {{ page() + 1 }} of {{ totalPages() }}</span>
+          <button
+            type="button"
+            class="pt-btn pt-btn-secondary"
+            [disabled]="page() >= totalPages() - 1"
+            (click)="load(page() + 1)"
+          >
+            Next
+          </button>
+        </div>
+      }
     }
   </section>
 
-  <section class="pt-card">
-    <table class="pt-table">
-      <thead>
-        <tr>
-          <th>ID</th>
-          <th>Name</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (a of assets(); track a.assetId) {
-          <tr>
-            <td>{{ a.assetId }}</td>
-            <td>{{ a.assetName }}</td>
-          </tr>
+  @if (editingId() !== null) {
+    <section class="pt-card pt-form-grid">
+      <h3 class="full">
+        Edit asset
+        @if (editingAsset(); as asset) {
+          <span class="edit-subtitle">{{ asset.assetIdentifierSymbol }} · {{ asset.assetName }}</span>
         }
-      </tbody>
-    </table>
-  </section>
+      </h3>
+      @if (patchLoading() && !editingAsset()) {
+        <p class="pt-hint full">Loading…</p>
+      } @else {
+        <label>
+          Price
+          <input
+            name="patchPrice"
+            type="number"
+            step="0.0001"
+            min="0.0001"
+            [(ngModel)]="patchPrice"
+          />
+        </label>
+        <label>
+          Status
+          <select name="patchStatus" [(ngModel)]="patchStatus">
+            @for (s of assetStatuses; track s) {
+              <option [ngValue]="s">{{ s }}</option>
+            }
+          </select>
+        </label>
+        @if (patchError()) {
+          <p class="pt-error full">{{ patchError() }}</p>
+        }
+        <div class="actions full">
+          <button
+            type="button"
+            class="pt-btn pt-btn-primary"
+            [disabled]="patchLoading()"
+            (click)="savePatch()"
+          >
+            {{ patchLoading() ? 'Saving…' : 'Save changes' }}
+          </button>
+          <button type="button" class="pt-btn pt-btn-secondary" (click)="cancelEdit()">Cancel</button>
+        </div>
+      }
+    </section>
+  }
 </div>

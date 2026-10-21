@@ -56,7 +56,7 @@ export class UserDetailComponent implements OnInit {
   statusPatch = signal(false);
 
   ngOnInit(): void {
-    this.assetApi.listAssets().subscribe({ next: (a) => this.assets.set(a) });
+    this.assetApi.listAssets(0, 500).subscribe({ next: (res) => this.assets.set(res.content) });
     this.route.paramMap.subscribe((p) => {
       const id = Number(p.get('userId'));
       if (!Number.isFinite(id)) return;

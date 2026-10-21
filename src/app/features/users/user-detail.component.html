@@ -121,7 +121,9 @@
           <select [(ngModel)]="tradeAssetId" name="asset">
             <option [ngValue]="0" disabled>Select asset</option>
             @for (a of assets(); track a.assetId) {
-              <option [ngValue]="a.assetId">{{ a.assetName }}</option>
+              <option [ngValue]="a.assetId">
+                {{ a.assetIdentifierSymbol }} — {{ a.assetName }}
+              </option>
             }
           </select>
         </label>
