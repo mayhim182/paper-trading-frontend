@@ -2,8 +2,7 @@ import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { AssetsComponent } from './features/assets/assets.component';
 import { LoginComponent } from './features/login/login.component';
-import { PurseImportComponent } from './features/purse/purse-import.component';
-import { PurseImportsComponent } from './features/purse/purse-imports.component';
+import { PurseComponent } from './features/purse/purse.component';
 import { LeaderboardComponent } from './features/reports/leaderboard.component';
 import { ShellComponent } from './features/shell/shell.component';
 import { TradesComponent } from './features/trades/trades.component';
@@ -22,8 +21,9 @@ export const routes: Routes = [
       { path: 'users', component: UserListComponent },
       { path: 'users/new', component: UserCreateComponent },
       { path: 'users/:userId', component: UserDetailComponent },
-      { path: 'purse/import', component: PurseImportComponent },
-      { path: 'purse/imports', component: PurseImportsComponent },
+      { path: 'purse', component: PurseComponent },
+      { path: 'purse/import', redirectTo: 'purse', pathMatch: 'full' },
+      { path: 'purse/imports', redirectTo: 'purse', pathMatch: 'full' },
       { path: 'trades', component: TradesComponent },
       { path: 'assets', component: AssetsComponent },
       { path: 'leaderboard', component: LeaderboardComponent },

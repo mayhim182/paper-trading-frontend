@@ -1,0 +1,130 @@
+<section class="import-upload">
+  <div class="upload-card pt-card">
+    <div class="upload-copy">
+      <h3>Upload file</h3>
+      <p class="pt-hint">
+        CSV — processed in background.<br />
+        Required columns: <code>username</code>, <code>asset_id</code>, <code>side</code>,
+        <code>quantity</code>, <code>transaction_amount</code>.
+      </p>
+      <p class="pt-hint">
+        <a href="/samples/trades-import-sample.csv" download>Download sample CSV</a>
+      </p>
+    </div>
+    <div class="upload-actions">
+      <div class="file-picker">
+        <input
+          id="trade-import-file"
+          class="file-input"
+          type="file"
+          accept=".csv,text/csv"
+          (change)="onFileChange($event)"
+        />
+        <label for="trade-import-file" class="pt-btn pt-btn-secondary file-choose-btn">
+          Choose file
+        </label>
+        <span class="file-label" [class.is-empty]="!selectedFile()">
+          {{ selectedFile()?.name ?? 'No file selected' }}
+        </span>
+      </div>
+      <button
+        type="button"
+        class="pt-btn pt-btn-primary upload-btn"
+        [disabled]="uploading() || polling() || !selectedFile()"
+        (click)="upload()"
+      >
+        {{ uploading() ? 'Uploading…' : polling() ? 'Processing…' : 'Upload file' }}
+      </button>
+    </div>
+  </div>
+
+  @if (errorMessage()) {
+    <p class="pt-error">{{ errorMessage() }}</p>
+  }
+
+  @if (importResult(); as result) {
+    <section class="pt-card status-card">
+      <header class="status-header">
+        <h3>Current import</h3>
+        @if (polling()) {
+          <span class="live-indicator">Live</span>
+        }
+      </header>
+
+      <dl class="detail-meta">
+        <div>
+          <dt>Import ID</dt>
+          <dd><code>{{ result.importId }}</code></dd>
+        </div>
+        <div>
+          <dt>Status</dt>
+          <dd><span [class]="importStatusClass(result.status)">{{ result.status }}</span></dd>
+        </div>
+        <div>
+          <dt>File</dt>
+          <dd>{{ result.fileName }}</dd>
+        </div>
+        <div>
+          <dt>Created</dt>
+          <dd>{{ result.createdAt | date: 'medium' }}</dd>
+        </div>
+      </dl>
+
+      @if (progressPercent(result); as pct) {
+        <div class="progress">
+          <div class="progress-bar" [style.width.%]="pct"></div>
+        </div>
+        <p class="progress-label">
+          {{ result.progress.processedRows }} / {{ result.progress.totalRows }} rows processed
+        </p>
+      }
+
+      @if (result.fatalError) {
+        <p class="pt-error">{{ result.fatalError }}</p>
+      }
+
+      @if (result.summary.totalRows > 0) {
+        <p class="summary-line">
+          <strong>{{ result.summary.successRows }}</strong> succeeded ·
+          <strong>{{ result.summary.failedRows }}</strong> failed ·
+          {{ result.summary.totalRows }} total
+        </p>
+      }
+
+      @if (result.rows.length) {
+        <div class="pt-table-wrap">
+          <table class="pt-table">
+            <thead>
+              <tr>
+                <th>Line</th>
+                <th>Username</th>
+                <th>User ID</th>
+                <th>Status</th>
+                <th>Error</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of result.rows; track row.lineNumber) {
+                <tr>
+                  <td>{{ row.lineNumber }}</td>
+                  <td>{{ row.username ?? '—' }}</td>
+                  <td>
+                    @if (row.userId) {
+                      <a [routerLink]="['/users', row.userId]">{{ row.userId }}</a>
+                    } @else {
+                      —
+                    }
+                  </td>
+                  <td>
+                    <span [class]="rowStatusClass(row.status)">{{ row.status }}</span>
+                  </td>
+                  <td class="error-cell">{{ row.error ?? '—' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+</section>

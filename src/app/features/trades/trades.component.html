@@ -2,54 +2,54 @@
   <header class="pt-page-header">
     <div>
       <h1>Trades</h1>
-      <p class="pt-lead">Global trade activity and bulk CSV import</p>
+      <p class="pt-lead">
+        @if (activeTab() === 'catalog') {
+          Global trade activity across all users
+        } @else if (activeTab() === 'import') {
+          Upload a CSV to record trades in the background
+        } @else {
+          Review past trade CSV import jobs and row-level outcomes
+        }
+      </p>
     </div>
-    <button type="button" class="pt-btn pt-btn-secondary" (click)="reload()">Refresh</button>
   </header>
 
-  <section class="pt-card">
-    <h3>Bulk import</h3>
-    <p class="pt-hint">
-      CSV: username, asset_id, side, quantity, transaction_amount
-    </p>
-    <input type="file" accept=".csv" (change)="onFile($event)" />
-    @if (importResult(); as imp) {
-      <p class="import-summary">
-        {{ imp.status }} — {{ imp.successRows }}/{{ imp.totalRows }} succeeded
-      </p>
-    }
-  </section>
+  <nav class="pt-tabs trades-tabs" aria-label="Trades sections">
+    <button
+      type="button"
+      class="pt-tab"
+      [class.active]="activeTab() === 'catalog'"
+      (click)="setTab('catalog')"
+    >
+      Catalog
+    </button>
+    <button
+      type="button"
+      class="pt-tab"
+      [class.active]="activeTab() === 'import'"
+      (click)="setTab('import')"
+    >
+      Bulk import
+    </button>
+    <button
+      type="button"
+      class="pt-tab"
+      [class.active]="activeTab() === 'history'"
+      (click)="setTab('history')"
+    >
+      Import history
+    </button>
+  </nav>
 
-  <section class="pt-card">
-    @if (loading()) {
-      <p class="pt-hint">Loading…</p>
-    } @else {
-      <div class="pt-table-wrap">
-        <table class="pt-table">
-          <thead>
-            <tr>
-              <th>User</th>
-              <th>Asset</th>
-              <th>Side</th>
-              <th>Qty</th>
-              <th>Amount</th>
-              <th>Time</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (t of trades(); track t.transactionId) {
-              <tr>
-                <td><a [routerLink]="['/users', t.userId]">{{ t.userId }}</a></td>
-                <td>{{ t.assetName }}</td>
-                <td>{{ t.transactionType }}</td>
-                <td>{{ t.quantity }}</td>
-                <td>{{ t.transactionAmount }}</td>
-                <td>{{ t.timestamp | date: 'short' }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    }
-  </section>
+  @if (activeTab() === 'catalog') {
+    <app-trade-catalog />
+  }
+
+  @if (activeTab() === 'import') {
+    <app-trade-import (importFinished)="onImportFinished($event)" />
+  }
+
+  @if (activeTab() === 'history') {
+    <app-trade-import-history [focusImportId]="historyFocusImportId()" />
+  }
 </div>

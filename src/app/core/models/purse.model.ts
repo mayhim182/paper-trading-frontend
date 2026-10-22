@@ -14,7 +14,7 @@ export interface PurseImportProgress {
   totalRows: number;
 }
 
-export interface PurseImportSummary {
+export interface PurseImportResultSummary {
   totalRows: number;
   successRows: number;
   failedRows: number;
@@ -30,17 +30,21 @@ export interface PurseImportRowOutcome {
   error: string | null;
 }
 
-export interface PurseImportSummary {
+export interface PurseImportHistoryItem {
   importId: string;
   status: PurseImportStatus;
   fileName: string;
   uploadedBy: number;
   createdAt: string;
+  startedAt?: string | null;
   finishedAt: string | null;
+  fatalError?: string | null;
+  progress: PurseImportProgress;
+  summary: PurseImportResultSummary;
 }
 
 export interface PurseImportListResponse {
-  content: PurseImportSummary[];
+  content: PurseImportHistoryItem[];
   page: number;
   size: number;
   totalElements: number;
@@ -57,7 +61,7 @@ export interface PurseImportResponse {
   finishedAt: string | null;
   fatalError: string | null;
   progress: PurseImportProgress;
-  summary: PurseImportSummary;
+  summary: PurseImportResultSummary;
   rows: PurseImportRowOutcome[];
 }
 

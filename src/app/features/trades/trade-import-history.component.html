@@ -1,0 +1,164 @@
+<section class="history-layout">
+  @if (errorMessage()) {
+    <p class="pt-error">{{ errorMessage() }}</p>
+  }
+
+  <div class="history-panels">
+    <section class="pt-card history-panel">
+      <header class="panel-header">
+        <h3>Past imports</h3>
+        <span class="pt-hint">Newest first</span>
+      </header>
+
+      @if (historyLoading()) {
+        <p class="pt-hint">Loading…</p>
+      } @else if (!history().length) {
+        <p class="pt-hint">No imports yet.</p>
+      } @else {
+        <ul class="history-list">
+          @for (job of history(); track job.importId) {
+            <li>
+              <button
+                type="button"
+                class="history-item"
+                [class.selected]="isSelected(job.importId)"
+                (click)="selectImport(job.importId)"
+              >
+                <span [class]="importStatusClass(job.status)">{{ job.status }}</span>
+                <span class="file-name">{{ job.fileName }}</span>
+                <span class="meta">{{ job.createdAt | date: 'medium' }}</span>
+                @if (job.summary.totalRows > 0) {
+                  <span class="meta">
+                    {{ job.summary.successRows }}/{{ job.summary.totalRows }} ok
+                    @if (job.summary.failedRows > 0) {
+                      · {{ job.summary.failedRows }} failed
+                    }
+                  </span>
+                }
+              </button>
+            </li>
+          }
+        </ul>
+        @if (historyTotalPages() > 1) {
+          <div class="pager">
+            <button
+              type="button"
+              class="pt-btn pt-btn-secondary"
+              [disabled]="historyPage() === 0"
+              (click)="loadHistory(historyPage() - 1)"
+            >
+              Previous
+            </button>
+            <span>Page {{ historyPage() + 1 }} of {{ historyTotalPages() }}</span>
+            <button
+              type="button"
+              class="pt-btn pt-btn-secondary"
+              [disabled]="historyPage() >= historyTotalPages() - 1"
+              (click)="loadHistory(historyPage() + 1)"
+            >
+              Next
+            </button>
+          </div>
+        }
+      }
+    </section>
+
+    <section class="pt-card detail-panel">
+      <header class="panel-header">
+        <h3>Import details</h3>
+        @if (polling()) {
+          <span class="live-indicator">Live</span>
+        }
+      </header>
+
+      @if (detailLoading()) {
+        <p class="pt-hint">Loading…</p>
+      } @else if (!selectedImport()) {
+        <p class="pt-hint">Select an import to view row-level results.</p>
+      } @else {
+        @if (selectedImport(); as result) {
+          <dl class="detail-meta">
+            <div>
+              <dt>Import ID</dt>
+              <dd><code>{{ result.importId }}</code></dd>
+            </div>
+            <div>
+              <dt>Status</dt>
+              <dd><span [class]="importStatusClass(result.status)">{{ result.status }}</span></dd>
+            </div>
+            <div>
+              <dt>File</dt>
+              <dd>{{ result.fileName }}</dd>
+            </div>
+            <div>
+              <dt>Created</dt>
+              <dd>{{ result.createdAt | date: 'medium' }}</dd>
+            </div>
+            @if (result.finishedAt) {
+              <div>
+                <dt>Finished</dt>
+                <dd>{{ result.finishedAt | date: 'medium' }}</dd>
+              </div>
+            }
+          </dl>
+
+          @if (progressPercent(result); as pct) {
+            <div class="progress">
+              <div class="progress-bar" [style.width.%]="pct"></div>
+            </div>
+            <p class="progress-label">
+              {{ result.progress.processedRows }} / {{ result.progress.totalRows }} rows processed
+            </p>
+          }
+
+          @if (result.fatalError) {
+            <p class="pt-error">{{ result.fatalError }}</p>
+          }
+
+          @if (result.summary.totalRows > 0) {
+            <p class="summary-line">
+              <strong>{{ result.summary.successRows }}</strong> succeeded ·
+              <strong>{{ result.summary.failedRows }}</strong> failed ·
+              {{ result.summary.totalRows }} total
+            </p>
+          }
+
+          @if (result.rows.length) {
+            <div class="pt-table-wrap">
+              <table class="pt-table">
+                <thead>
+                  <tr>
+                    <th>Line</th>
+                    <th>Username</th>
+                    <th>User ID</th>
+                    <th>Status</th>
+                    <th>Error</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of result.rows; track row.lineNumber) {
+                    <tr>
+                      <td>{{ row.lineNumber }}</td>
+                      <td>{{ row.username ?? '—' }}</td>
+                      <td>
+                        @if (row.userId) {
+                          <a [routerLink]="['/users', row.userId]">{{ row.userId }}</a>
+                        } @else {
+                          —
+                        }
+                      </td>
+                      <td>
+                        <span [class]="rowStatusClass(row.status)">{{ row.status }}</span>
+                      </td>
+                      <td class="error-cell">{{ row.error ?? '—' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        }
+      }
+    </section>
+  </div>
+</section>

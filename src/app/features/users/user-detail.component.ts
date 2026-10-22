@@ -15,6 +15,8 @@ import { Holding } from '../../core/models/asset.model';
 
 type Tab = 'overview' | 'purse' | 'holdings' | 'trades' | 'reports';
 
+const USER_DETAIL_TABS: Tab[] = ['overview', 'purse', 'holdings', 'trades', 'reports'];
+
 @Component({
   selector: 'app-user-detail',
   standalone: true,
@@ -62,7 +64,19 @@ export class UserDetailComponent implements OnInit {
       if (!Number.isFinite(id)) return;
       this.userId.set(id);
       this.reloadUser(id);
+      this.applyTabFromRoute();
     });
+    this.route.queryParamMap.subscribe(() => this.applyTabFromRoute());
+  }
+
+  private applyTabFromRoute(): void {
+    if (this.userId() == null) return;
+    const raw = this.route.snapshot.queryParamMap.get('tab');
+    if (!raw || !USER_DETAIL_TABS.includes(raw as Tab)) {
+      this.tab.set('overview');
+      return;
+    }
+    this.setTab(raw as Tab);
   }
 
   setTab(t: Tab): void {

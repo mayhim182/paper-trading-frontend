@@ -1,25 +1,42 @@
-import { Component, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { Component, inject, OnDestroy, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { PurseImportResponse } from '../../core/models/purse.model';
 import { PurseService } from '../../core/services/purse.service';
+import {
+  isTerminalPurseImportStatus,
+  purseImportProgressPercent,
+  purseImportRowStatusClass,
+  purseImportStatusClass,
+} from './purse-import.ui';
 
 @Component({
   selector: 'app-purse-import',
   standalone: true,
-  imports: [RouterLink],
+  imports: [DatePipe, RouterLink],
   templateUrl: './purse-import.component.html',
   styleUrl: './purse-import.component.scss',
 })
-export class PurseImportComponent {
+export class PurseImportComponent implements OnDestroy {
   private readonly purse = inject(PurseService);
   private pollSub: Subscription | null = null;
+
+  readonly importFinished = output<string>();
 
   selectedFile = signal<File | null>(null);
   uploading = signal(false);
   polling = signal(false);
   errorMessage = signal<string | null>(null);
   importResult = signal<PurseImportResponse | null>(null);
+
+  readonly progressPercent = purseImportProgressPercent;
+  readonly importStatusClass = purseImportStatusClass;
+  readonly rowStatusClass = purseImportRowStatusClass;
+
+  ngOnDestroy(): void {
+    this.stopPolling();
+  }
 
   onFileChange(event: Event): void {
     const input = event.target as HTMLInputElement;
@@ -46,24 +63,11 @@ export class PurseImportComponent {
         this.importResult.set(accepted);
         this.startPolling(accepted.importId);
       },
-      error: () => {
+      error: (err) => {
         this.uploading.set(false);
-        this.errorMessage.set('Upload failed. Check that you are signed in and the API is running.');
+        this.errorMessage.set(err.error?.message ?? 'Upload failed.');
       },
     });
-  }
-
-  progressPercent(result: PurseImportResponse): number | null {
-    const total = result.progress?.totalRows ?? 0;
-    const processed = result.progress?.processedRows ?? 0;
-    if (total <= 0) {
-      return null;
-    }
-    return Math.min(100, Math.round((processed / total) * 100));
-  }
-
-  isTerminal(status: string): boolean {
-    return status === 'COMPLETED' || status === 'PARTIAL' || status === 'FAILED';
   }
 
   private startPolling(importId: string): void {
@@ -71,9 +75,10 @@ export class PurseImportComponent {
     this.pollSub = this.purse.pollImport(importId).subscribe({
       next: (response) => {
         this.importResult.set(response);
-        if (this.isTerminal(response.status)) {
+        if (isTerminalPurseImportStatus(response.status)) {
           this.polling.set(false);
           this.stopPolling();
+          this.importFinished.emit(response.importId);
         }
       },
       error: () => {

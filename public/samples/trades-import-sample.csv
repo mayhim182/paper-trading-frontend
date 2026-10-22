@@ -1,0 +1,3 @@
+username,asset_id,side,quantity,transaction_amount
+client_a,1,BUY,10,1000.00
+client_b,1,SELL,5,500.00

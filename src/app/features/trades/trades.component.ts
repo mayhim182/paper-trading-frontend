@@ -1,51 +1,29 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
-import { RouterLink } from '@angular/router';
-import { TradeImportResponse, TradeTransaction } from '../../core/models/trade.model';
-import { TradeService } from '../../core/services/trade.service';
+import { Component, signal } from '@angular/core';
+import { TradeCatalogComponent } from './trade-catalog.component';
+import { TradeImportHistoryComponent } from './trade-import-history.component';
+import { TradeImportComponent } from './trade-import.component';
+
+type TradesTab = 'catalog' | 'import' | 'history';
 
 @Component({
   selector: 'app-trades',
   standalone: true,
-  imports: [DatePipe, RouterLink],
+  imports: [TradeCatalogComponent, TradeImportComponent, TradeImportHistoryComponent],
   templateUrl: './trades.component.html',
   styleUrl: './trades.component.scss',
 })
-export class TradesComponent implements OnInit {
-  private readonly tradeApi = inject(TradeService);
+export class TradesComponent {
+  activeTab = signal<TradesTab>('catalog');
+  historyFocusImportId = signal<string | null>(null);
 
-  loading = signal(true);
-  trades = signal<TradeTransaction[]>([]);
-  importResult = signal<TradeImportResponse | null>(null);
-  errorMessage = signal<string | null>(null);
-
-  ngOnInit(): void {
-    this.reload();
+  setTab(tab: TradesTab): void {
+    this.activeTab.set(tab);
+    if (tab !== 'history') {
+      this.historyFocusImportId.set(null);
+    }
   }
 
-  reload(): void {
-    this.loading.set(true);
-    this.tradeApi.listAll(0, 50).subscribe({
-      next: (res) => {
-        this.trades.set(res.content);
-        this.loading.set(false);
-      },
-      error: () => {
-        this.loading.set(false);
-        this.errorMessage.set('Could not load trades.');
-      },
-    });
-  }
-
-  onFile(event: Event): void {
-    const file = (event.target as HTMLInputElement).files?.[0];
-    if (!file) return;
-    this.tradeApi.importCsv(file).subscribe({
-      next: (res) => {
-        this.importResult.set(res);
-        this.reload();
-      },
-      error: () => this.errorMessage.set('Import failed.'),
-    });
+  onImportFinished(importId: string): void {
+    this.historyFocusImportId.set(importId);
   }
 }

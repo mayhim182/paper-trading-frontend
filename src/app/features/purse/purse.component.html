@@ -1,0 +1,55 @@
+<div class="pt-page">
+  <header class="pt-page-header">
+    <div>
+      <h1>Purse</h1>
+      <p class="pt-lead">
+        @if (activeTab() === 'catalog') {
+          Trader cash balances and ledger entries
+        } @else if (activeTab() === 'import') {
+          Upload a CSV to post cash-in or cash-out entries in the background
+        } @else {
+          Review past purse CSV import jobs and row-level outcomes
+        }
+      </p>
+    </div>
+  </header>
+
+  <nav class="pt-tabs purse-tabs" aria-label="Purse sections">
+    <button
+      type="button"
+      class="pt-tab"
+      [class.active]="activeTab() === 'catalog'"
+      (click)="setTab('catalog')"
+    >
+      Catalog
+    </button>
+    <button
+      type="button"
+      class="pt-tab"
+      [class.active]="activeTab() === 'import'"
+      (click)="setTab('import')"
+    >
+      Bulk import
+    </button>
+    <button
+      type="button"
+      class="pt-tab"
+      [class.active]="activeTab() === 'history'"
+      (click)="setTab('history')"
+    >
+      Import history
+    </button>
+  </nav>
+
+  @if (activeTab() === 'catalog') {
+    <app-purse-catalog />
+  }
+
+  @if (activeTab() === 'import') {
+    <app-purse-import (importFinished)="onImportFinished($event)" />
+  }
+
+  @if (activeTab() === 'history') {
+    <app-purse-import-history [focusImportId]="historyFocusImportId()" />
+  }
+</div>

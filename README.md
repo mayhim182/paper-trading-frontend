@@ -22,9 +22,8 @@ Open `http://localhost:4200/`. Dev server proxies `/api` → `http://localhost:8
 | Users (paginated) | `/users` |
 | New user | `/users/new` |
 | User hub (overview, purse, holdings, trades, reports) | `/users/:userId` |
-| Purse import | `/purse/import` |
-| Purse import history | `/purse/imports` |
-| Trades + CSV import | `/trades` |
+| Purse (catalog, bulk import, history) | `/purse` |
+| Trades (catalog, bulk import, history) | `/trades` |
 | Assets catalog + bulk import | `/assets` |
 | Leaderboard | `/leaderboard` |
 
