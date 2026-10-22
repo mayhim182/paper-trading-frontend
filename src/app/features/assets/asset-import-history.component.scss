@@ -1,0 +1,137 @@
+.history-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.history-panels {
+  display: grid;
+  grid-template-columns: minmax(14rem, 22rem) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.panel-header h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.history-item {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--pt-border);
+  border-radius: 8px;
+  background: var(--pt-surface);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.history-item:hover {
+  border-color: var(--pt-primary);
+}
+
+.history-item.selected {
+  border-color: var(--pt-primary);
+  background: #eff6ff;
+}
+
+.file-name {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.meta {
+  font-size: 0.8rem;
+  color: var(--pt-text-muted);
+}
+
+.detail-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.75rem 1rem;
+  margin: 0 0 1rem;
+}
+
+.detail-meta dt {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--pt-text-muted);
+  margin-bottom: 0.2rem;
+}
+
+.detail-meta dd {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.live-indicator {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--pt-primary);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.progress {
+  height: 0.45rem;
+  border-radius: 999px;
+  background: var(--pt-border);
+  overflow: hidden;
+  margin-bottom: 0.35rem;
+}
+
+.progress-bar {
+  height: 100%;
+  background: var(--pt-primary);
+  transition: width 0.25s ease;
+}
+
+.progress-label,
+.summary-line {
+  margin: 0 0 0.75rem;
+  font-size: 0.9rem;
+  color: var(--pt-text-muted);
+}
+
+.error-cell {
+  color: var(--pt-danger);
+  max-width: 14rem;
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.85rem;
+  font-size: 0.85rem;
+}
+
+@media (max-width: 900px) {
+  .history-panels {
+    grid-template-columns: 1fr;
+  }
+}

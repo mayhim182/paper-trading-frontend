@@ -25,7 +25,7 @@ Open `http://localhost:4200/`. Dev server proxies `/api` → `http://localhost:8
 | Purse import | `/purse/import` |
 | Purse import history | `/purse/imports` |
 | Trades + CSV import | `/trades` |
-| Assets catalog (list, create, edit) | `/assets` |
+| Assets catalog + bulk import | `/assets` |
 | Leaderboard | `/leaderboard` |
 
 Sidebar layout; shared design tokens in `src/styles.scss`. API calls use `/api` proxy to the Spring backend.

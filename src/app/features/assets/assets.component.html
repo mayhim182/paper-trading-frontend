@@ -2,14 +2,59 @@
   <header class="pt-page-header">
     <div>
       <h1>Assets</h1>
-      <p class="pt-lead">{{ totalElements() }} scrips in catalog</p>
+      <p class="pt-lead">
+        @if (activeTab() === 'catalog') {
+          {{ totalElements() }} scrips in catalog
+        } @else if (activeTab() === 'import') {
+          Upload a spreadsheet to create or update scrips asynchronously
+        } @else {
+          Review past bulk import jobs and row-level outcomes
+        }
+      </p>
     </div>
-    <button type="button" class="pt-btn pt-btn-primary" (click)="toggleCreateForm()">
-      {{ showCreateForm() ? 'Close' : '+ New asset' }}
-    </button>
+    @if (activeTab() === 'catalog') {
+      <button type="button" class="pt-btn pt-btn-primary" (click)="toggleCreateForm()">
+        {{ showCreateForm() ? 'Close' : '+ New asset' }}
+      </button>
+    }
   </header>
 
-  @if (showCreateForm()) {
+  <nav class="pt-tabs assets-tabs" aria-label="Assets sections">
+    <button
+      type="button"
+      class="pt-tab"
+      [class.active]="activeTab() === 'catalog'"
+      (click)="setTab('catalog')"
+    >
+      Catalog
+    </button>
+    <button
+      type="button"
+      class="pt-tab"
+      [class.active]="activeTab() === 'import'"
+      (click)="setTab('import')"
+    >
+      Bulk import
+    </button>
+    <button
+      type="button"
+      class="pt-tab"
+      [class.active]="activeTab() === 'history'"
+      (click)="setTab('history')"
+    >
+      Import history
+    </button>
+  </nav>
+
+  @if (activeTab() === 'import') {
+    <app-asset-import (importFinished)="onImportFinished($event)" />
+  }
+
+  @if (activeTab() === 'history') {
+    <app-asset-import-history [focusImportId]="historyFocusImportId()" />
+  }
+
+  @if (activeTab() === 'catalog' && showCreateForm()) {
     <form class="pt-card pt-form-grid create-panel" (ngSubmit)="create()">
       <h3 class="full">New asset</h3>
       <label>
@@ -76,6 +121,7 @@
     </form>
   }
 
+  @if (activeTab() === 'catalog') {
   <section class="pt-card catalog">
     <div class="toolbar">
       <form class="search-form" (ngSubmit)="applyListQuery()">
@@ -281,9 +327,10 @@
       }
     }
   </section>
+  }
 </div>
 
-@if (editingId() !== null) {
+@if (activeTab() === 'catalog' && editingId() !== null) {
   <div class="modal-backdrop" (click)="cancelEdit()" role="presentation">
     <div
       class="modal pt-card"

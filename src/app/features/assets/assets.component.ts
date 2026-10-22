@@ -12,6 +12,8 @@ import {
   CreateAssetRequest,
 } from '../../core/models/asset.model';
 import { AssetService } from '../../core/services/asset.service';
+import { AssetImportHistoryComponent } from './asset-import-history.component';
+import { AssetImportComponent } from './asset-import.component';
 import {
   ASSET_FILTER_FIELDS,
   defaultOperatorForField,
@@ -41,16 +43,21 @@ interface FilterRowDraft {
   value: string;
 }
 
+type AssetsTab = 'catalog' | 'import' | 'history';
+
 @Component({
   selector: 'app-assets',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, AssetImportComponent, AssetImportHistoryComponent],
   templateUrl: './assets.component.html',
   styleUrl: './assets.component.scss',
 })
 export class AssetsComponent implements OnInit {
   private readonly assetApi = inject(AssetService);
   private nextFilterRowId = 1;
+
+  activeTab = signal<AssetsTab>('catalog');
+  historyFocusImportId = signal<string | null>(null);
 
   assets = signal<Asset[]>([]);
   loading = signal(true);
@@ -244,6 +251,23 @@ export class AssetsComponent implements OnInit {
       return 'e.g. 1500.25';
     }
     return 'Value';
+  }
+
+  setTab(tab: AssetsTab): void {
+    this.activeTab.set(tab);
+    if (tab === 'catalog') {
+      this.load(this.page());
+    }
+    if (tab !== 'history') {
+      this.historyFocusImportId.set(null);
+    }
+  }
+
+  onImportFinished(importId: string): void {
+    this.historyFocusImportId.set(importId);
+    if (this.activeTab() === 'catalog') {
+      this.load(this.page());
+    }
   }
 
   toggleCreateForm(): void {
