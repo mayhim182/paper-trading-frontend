@@ -1,5 +1,5 @@
-<section class="pt-card trades-catalog-card">
-  <div class="trades-catalog-head">
+<section class="pt-card trades-catalog-card catalog-card--scroll">
+  <div class="trades-catalog-head list-toolbar-sticky catalog-card__pin">
     <div>
       <h2 class="trades-catalog-title">Global trade feed</h2>
       <p class="trades-catalog-hint">
@@ -10,6 +10,7 @@
     <span class="trades-catalog-badge" aria-hidden="true">↕</span>
   </div>
 
+  <div class="catalog-card__body">
   @if (errorMessage()) {
     <div class="trades-state-banner trades-state-error">{{ errorMessage() }}</div>
   }
@@ -97,4 +98,5 @@
       </footer>
     }
   }
+  </div>
 </section>

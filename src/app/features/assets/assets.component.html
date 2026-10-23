@@ -1,4 +1,5 @@
-<div class="assets-page pt-page">
+<div class="assets-page pt-page pt-page--fill">
+  <div class="pt-page__pin">
   <header class="assets-hero">
     <div class="assets-hero-top">
       <div class="assets-hero-copy">
@@ -74,7 +75,9 @@
       Import history
     </button>
   </nav>
+  </div>
 
+  <div class="pt-page__scroll">
   @if (activeTab() === 'import') {
     <app-asset-import (importFinished)="onImportFinished($event)" />
   }
@@ -159,16 +162,17 @@
 
   @if (activeTab() === 'catalog') {
     <section class="pt-card catalog-card">
-      <div class="catalog-toolbar">
-        <form class="search-form" (ngSubmit)="applyListQuery()">
+      <div class="catalog-toolbar list-toolbar-sticky">
+        <form class="search-form" (submit)="$event.preventDefault(); applyListQuery()">
           <span class="search-icon" aria-hidden="true">⌕</span>
           <input
             name="quickSearch"
             [(ngModel)]="quickSearch"
-            placeholder="Quick search by symbol…"
-            aria-label="Search by symbol"
+            (ngModelChange)="onQuickSearchInput()"
+            placeholder="Quick search by name…"
+            aria-label="Search by asset name"
+            autocomplete="off"
           />
-          <button type="submit" class="pt-btn pt-btn-primary">Search</button>
         </form>
 
         <div class="toolbar-actions">
@@ -422,6 +426,7 @@
       }
     </section>
   }
+  </div>
 
   @if (activeTab() === 'catalog' && editingId() !== null) {
   <div class="modal-backdrop" (click)="cancelEdit()" role="presentation">

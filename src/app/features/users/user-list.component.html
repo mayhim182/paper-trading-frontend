@@ -1,4 +1,5 @@
-<div class="users-page pt-page">
+<div class="users-page pt-page pt-page--fill">
+  <div class="pt-page__pin">
   <header class="users-hero">
     <div class="users-hero-top">
       <div class="users-hero-copy">
@@ -30,13 +31,16 @@
       </div>
     </dl>
   </header>
+  </div>
 
-  <section class="pt-card users-catalog-card">
-    <div class="users-catalog-head">
+  <div class="pt-page__scroll">
+  <section class="pt-card users-catalog-card catalog-card--scroll">
+    <div class="users-catalog-head list-toolbar-sticky catalog-card__pin">
       <h2 class="users-catalog-title">All users</h2>
       <p class="users-catalog-hint">Sorted by registration · {{ pageSize }} per page</p>
     </div>
 
+    <div class="catalog-card__body">
     @if (errorMessage()) {
       <div class="users-state-banner users-state-error">{{ errorMessage() }}</div>
     }
@@ -123,5 +127,7 @@
         </footer>
       }
     }
+    </div>
   </section>
+  </div>
 </div>

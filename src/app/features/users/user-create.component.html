@@ -1,4 +1,5 @@
-<div class="pt-page">
+<div class="pt-page pt-page--fill">
+  <div class="pt-page__pin">
   <header class="pt-page-header">
     <div>
       <p class="back"><a routerLink="/users">← Users</a></p>
@@ -6,7 +7,9 @@
       <p class="pt-lead">Onboard a paper trader with profile and login credentials.</p>
     </div>
   </header>
+  </div>
 
+  <div class="pt-page__scroll">
   <form class="pt-card pt-form-grid" (ngSubmit)="submit()">
     <label>
       Username
@@ -55,4 +58,5 @@
       </button>
     </div>
   </form>
+  </div>
 </div>

@@ -1,4 +1,5 @@
-<div class="trades-page pt-page">
+<div class="trades-page pt-page pt-page--fill">
+  <div class="pt-page__pin">
   <header class="trades-hero">
     <div class="trades-hero-top">
       <div class="trades-hero-copy">
@@ -64,7 +65,9 @@
       Import history
     </button>
   </nav>
+  </div>
 
+  <div class="pt-page__scroll">
   @if (activeTab() === 'catalog') {
     <app-trade-catalog (statsChange)="onCatalogStats($event)" />
   }
@@ -76,4 +79,5 @@
   @if (activeTab() === 'history') {
     <app-trade-import-history [focusImportId]="historyFocusImportId()" />
   }
+  </div>
 </div>

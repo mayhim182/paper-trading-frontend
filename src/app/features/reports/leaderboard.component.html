@@ -1,4 +1,5 @@
-<div class="leaderboard-page pt-page">
+<div class="leaderboard-page pt-page pt-page--fill">
+  <div class="pt-page__pin">
   <header class="leaderboard-hero">
     <div class="leaderboard-hero-top">
       <div class="leaderboard-hero-copy">
@@ -32,7 +33,9 @@
       </dl>
     }
   </header>
+  </div>
 
+  <div class="pt-page__scroll">
   @if (!loading() && entries().length >= 3) {
     <div class="leaderboard-podium" aria-label="Top three traders">
       <article class="podium-card podium-second">
@@ -56,14 +59,15 @@
     </div>
   }
 
-  <section class="pt-card leaderboard-catalog-card">
-    <div class="leaderboard-catalog-head">
+  <section class="pt-card leaderboard-catalog-card catalog-card--scroll">
+    <div class="leaderboard-catalog-head list-toolbar-sticky catalog-card__pin">
       <div>
         <h2 class="leaderboard-catalog-title">Full standings</h2>
         <p class="leaderboard-catalog-hint">Sorted by purse balance · highest first</p>
       </div>
     </div>
 
+    <div class="catalog-card__body">
     @if (errorMessage()) {
       <div class="leaderboard-state-banner leaderboard-state-error">{{ errorMessage() }}</div>
     }
@@ -122,5 +126,7 @@
         </table>
       </div>
     }
+    </div>
   </section>
+  </div>
 </div>

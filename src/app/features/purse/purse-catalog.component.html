@@ -1,5 +1,5 @@
-<section class="pt-card purse-catalog-card">
-  <div class="purse-catalog-head">
+<section class="pt-card purse-catalog-card catalog-card--scroll">
+  <div class="purse-catalog-head list-toolbar-sticky catalog-card__pin">
     <div>
       <h2 class="purse-catalog-title">Trader directory</h2>
       <p class="purse-catalog-hint">
@@ -9,6 +9,7 @@
     <span class="purse-catalog-badge" aria-hidden="true">₹</span>
   </div>
 
+  <div class="catalog-card__body">
   @if (errorMessage()) {
     <div class="purse-state-banner purse-state-error">{{ errorMessage() }}</div>
   }
@@ -97,4 +98,5 @@
       </footer>
     }
   }
+  </div>
 </section>

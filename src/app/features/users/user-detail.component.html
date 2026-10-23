@@ -1,5 +1,6 @@
-<div class="pt-page">
+<div class="pt-page pt-page--fill">
   @if (user(); as u) {
+    <div class="pt-page__pin">
     <header class="pt-page-header">
       <div>
         <p class="back"><a routerLink="/users">← Users</a></p>
@@ -33,7 +34,9 @@
         Reports
       </button>
     </nav>
+    </div>
 
+    <div class="pt-page__scroll">
     @if (errorMessage()) {
       <p class="pt-error">{{ errorMessage() }}</p>
     }
@@ -210,6 +213,7 @@
         </section>
       }
     }
+    </div>
   } @else if (loading()) {
     <p class="pt-hint">Loading user…</p>
   }

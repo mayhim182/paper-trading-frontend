@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
   Asset,
@@ -34,7 +34,8 @@ interface FilterChip {
   label: string;
 }
 
-const QUICK_SEARCH_CHIP_KEY = 'quick-symbol';
+const QUICK_SEARCH_CHIP_KEY = 'quick-name';
+const QUICK_SEARCH_DEBOUNCE_MS = 400;
 
 interface FilterRowDraft {
   id: number;
@@ -52,9 +53,10 @@ type AssetsTab = 'catalog' | 'import' | 'history';
   templateUrl: './assets.component.html',
   styleUrl: './assets.component.scss',
 })
-export class AssetsComponent implements OnInit {
+export class AssetsComponent implements OnInit, OnDestroy {
   private readonly assetApi = inject(AssetService);
   private nextFilterRowId = 1;
+  private quickSearchDebounceTimer: ReturnType<typeof setTimeout> | null = null;
 
   activeTab = signal<AssetsTab>('catalog');
   historyFocusImportId = signal<string | null>(null);
@@ -114,6 +116,18 @@ export class AssetsComponent implements OnInit {
     this.load(0);
   }
 
+  ngOnDestroy(): void {
+    this.cancelQuickSearchDebounce();
+  }
+
+  onQuickSearchInput(): void {
+    this.cancelQuickSearchDebounce();
+    this.quickSearchDebounceTimer = setTimeout(() => {
+      this.quickSearchDebounceTimer = null;
+      this.applyListQuery();
+    }, QUICK_SEARCH_DEBOUNCE_MS);
+  }
+
   load(page: number): void {
     this.loading.set(true);
     this.errorMessage.set(null);
@@ -140,19 +154,20 @@ export class AssetsComponent implements OnInit {
   }
 
   applyListQuery(): void {
+    this.cancelQuickSearchDebounce();
     const filters: AssetListFilter[] = [];
     const chips: FilterChip[] = [];
 
-    const quickSymbol = this.quickSearch.trim();
-    if (quickSymbol) {
+    const quickName = this.quickSearch.trim();
+    if (quickName) {
       filters.push({
-        field: 'assetIdentifierSymbol',
+        field: 'assetName',
         operator: 'contains',
-        value: quickSymbol,
+        value: quickName,
       });
       chips.push({
         key: QUICK_SEARCH_CHIP_KEY,
-        label: `Symbol contains “${quickSymbol}”`,
+        label: `Name contains “${quickName}”`,
       });
     }
 
@@ -401,5 +416,12 @@ export class AssetsComponent implements OnInit {
       filterFieldConfig(row.field).operators.find((o) => o.value === row.operator)?.label.toLowerCase() ??
       row.operator;
     return `${fieldLabel} ${opLabel} “${row.value.trim()}”`;
+  }
+
+  private cancelQuickSearchDebounce(): void {
+    if (this.quickSearchDebounceTimer !== null) {
+      clearTimeout(this.quickSearchDebounceTimer);
+      this.quickSearchDebounceTimer = null;
+    }
   }
 }

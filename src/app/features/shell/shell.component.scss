@@ -1,12 +1,23 @@
+:host {
+  display: block;
+  height: 100%;
+}
+
 .app-layout {
   display: flex;
-  min-height: 100vh;
+  height: 100vh;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
 }
 
 .sidebar {
   position: relative;
+  display: flex;
+  flex-direction: column;
   width: 17rem;
   flex-shrink: 0;
+  height: 100%;
   color: var(--pt-sidebar-fg);
   border-right: 1px solid var(--pt-sidebar-border);
   background: var(--pt-sidebar-surface);
@@ -39,9 +50,12 @@
   position: relative;
   z-index: 1;
   display: flex;
+  flex: 1;
   flex-direction: column;
-  min-height: 100vh;
+  min-height: 0;
   padding: 1.35rem 1rem 1.15rem;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 .sidebar-brand {
@@ -258,23 +272,40 @@
 
 .main {
   flex: 1;
+  min-width: 0;
+  min-height: 0;
   padding: 1.75rem 2rem;
-  overflow-x: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 @media (max-width: 768px) {
   .app-layout {
     flex-direction: column;
+    height: auto;
+    max-height: none;
+    min-height: 100dvh;
+    overflow: visible;
   }
 
   .sidebar {
     width: 100%;
+    height: auto;
+    flex-shrink: 0;
     border-right: none;
     border-bottom: 1px solid var(--pt-sidebar-border);
   }
 
   .sidebar-inner {
-    min-height: auto;
+    flex: none;
+    overflow-y: visible;
+  }
+
+  .main {
+    display: block;
+    overflow: visible;
+    min-height: 50vh;
   }
 
   .sidebar-nav {
