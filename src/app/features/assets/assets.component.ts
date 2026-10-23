@@ -372,6 +372,19 @@ export class AssetsComponent implements OnInit {
     return 'pt-badge pt-badge-inactive';
   }
 
+  typePillClass(type: AssetType): string {
+    if (type === 'EQUITY') return 'type-pill type-equity';
+    if (type === 'FUTURE') return 'type-pill type-future';
+    return 'type-pill type-option';
+  }
+
+  formatPrice(value: number): string {
+    return new Intl.NumberFormat('en-IN', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 4,
+    }).format(value);
+  }
+
   private newFilterRow(): FilterRowDraft {
     const field: AssetListFilterField = 'assetIdentifierSymbol';
     return {
