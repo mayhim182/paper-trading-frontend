@@ -1,37 +1,126 @@
-<div class="pt-page">
-  <header class="pt-page-header">
-    <div>
-      <h1>Leaderboard</h1>
-      <p class="pt-lead">Ranked by current purse balance</p>
+<div class="leaderboard-page pt-page">
+  <header class="leaderboard-hero">
+    <div class="leaderboard-hero-top">
+      <div class="leaderboard-hero-copy">
+        <p class="leaderboard-eyebrow">Performance rankings</p>
+        <h1>Leaderboard</h1>
+        <p class="leaderboard-lead">
+          Traders ranked by current purse balance. Open a profile to explore purse, holdings, and trades.
+        </p>
+      </div>
+      <span class="leaderboard-hero-badge" aria-hidden="true">★</span>
     </div>
+
+    @if (!loading() && entries().length) {
+      <dl class="leaderboard-stat-strip">
+        <div class="stat-tile">
+          <dt>Ranked</dt>
+          <dd>{{ totalElements() || entries().length }}</dd>
+        </div>
+        <div class="stat-tile">
+          <dt>Leader</dt>
+          <dd class="stat-leader">{{ entries()[0].username }}</dd>
+        </div>
+        <div class="stat-tile">
+          <dt>Top purse</dt>
+          <dd>{{ formatMoney(entries()[0].currentPurseBalance) }}</dd>
+        </div>
+        <div class="stat-tile">
+          <dt>Shown</dt>
+          <dd>{{ entries().length }}</dd>
+        </div>
+      </dl>
+    }
   </header>
 
-  <section class="pt-card">
+  @if (!loading() && entries().length >= 3) {
+    <div class="leaderboard-podium" aria-label="Top three traders">
+      <article class="podium-card podium-second">
+        <span class="podium-rank">2</span>
+        <p class="podium-name">{{ entries()[1].username }}</p>
+        <p class="podium-balance">{{ formatMoney(entries()[1].currentPurseBalance) }}</p>
+        <a class="podium-link" [routerLink]="['/users', entries()[1].userId]">View</a>
+      </article>
+      <article class="podium-card podium-first">
+        <span class="podium-rank">1</span>
+        <p class="podium-name">{{ entries()[0].username }}</p>
+        <p class="podium-balance">{{ formatMoney(entries()[0].currentPurseBalance) }}</p>
+        <a class="podium-link" [routerLink]="['/users', entries()[0].userId]">View</a>
+      </article>
+      <article class="podium-card podium-third">
+        <span class="podium-rank">3</span>
+        <p class="podium-name">{{ entries()[2].username }}</p>
+        <p class="podium-balance">{{ formatMoney(entries()[2].currentPurseBalance) }}</p>
+        <a class="podium-link" [routerLink]="['/users', entries()[2].userId]">View</a>
+      </article>
+    </div>
+  }
+
+  <section class="pt-card leaderboard-catalog-card">
+    <div class="leaderboard-catalog-head">
+      <div>
+        <h2 class="leaderboard-catalog-title">Full standings</h2>
+        <p class="leaderboard-catalog-hint">Sorted by purse balance · highest first</p>
+      </div>
+    </div>
+
+    @if (errorMessage()) {
+      <div class="leaderboard-state-banner leaderboard-state-error">{{ errorMessage() }}</div>
+    }
+
     @if (loading()) {
-      <p class="pt-hint">Loading…</p>
+      <div class="leaderboard-state-banner leaderboard-state-loading">
+        <span class="leaderboard-spinner" aria-hidden="true"></span>
+        Loading rankings…
+      </div>
+    } @else if (!entries().length) {
+      <div class="leaderboard-empty">
+        <p class="leaderboard-empty-title">No rankings yet</p>
+        <p class="pt-hint">Leaderboard fills in once traders have purse balances.</p>
+      </div>
     } @else {
-      <table class="pt-table">
-        <thead>
-          <tr>
-            <th>#</th>
-            <th>User</th>
-            <th>Purse</th>
-            <th>Invested</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (e of entries(); track e.userId; let i = $index) {
+      <div class="pt-table-wrap leaderboard-table-wrap">
+        <table class="pt-table leaderboard-table">
+          <thead>
             <tr>
-              <td>{{ i + 1 }}</td>
-              <td>
-                <a [routerLink]="['/users', e.userId]">{{ e.username }}</a>
-              </td>
-              <td class="balance">{{ e.currentPurseBalance }}</td>
-              <td>{{ e.totalInvested }}</td>
+              <th>Rank</th>
+              <th>Trader</th>
+              <th class="num">Purse (₹)</th>
+              <th class="num">Invested (₹)</th>
+              <th></th>
             </tr>
-          }
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            @for (e of entries(); track e.userId; let i = $index) {
+              <tr [class]="rowClass(i)">
+                <td>
+                  @if (i < 3) {
+                    <span class="rank-badge" [class]="rankBadgeClass(i)">{{ i + 1 }}</span>
+                  } @else {
+                    <span class="rank-plain">{{ i + 1 }}</span>
+                  }
+                </td>
+                <td>
+                  <div class="user-identity">
+                    <span class="user-avatar" [class]="avatarTone(e.userId)" aria-hidden="true">
+                      {{ initials(e.username) }}
+                    </span>
+                    <div class="user-identity-text">
+                      <a class="leaderboard-username" [routerLink]="['/users', e.userId]">{{ e.username }}</a>
+                      <span class="user-id-muted">#{{ e.userId }}</span>
+                    </div>
+                  </div>
+                </td>
+                <td class="num balance-cell">{{ formatMoney(e.currentPurseBalance) }}</td>
+                <td class="num">{{ formatMoney(e.totalInvested) }}</td>
+                <td class="leaderboard-row-actions">
+                  <a class="leaderboard-open-btn" [routerLink]="['/users', e.userId]">Open</a>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
     }
   </section>
 </div>

@@ -1,35 +1,99 @@
 <main class="login-page">
-  <div class="login-card pt-card">
-    <div class="login-brand">
-      <span class="logo">PT</span>
-      <h1>Paper Trade</h1>
-      <p class="pt-lead">Admin sign-in</p>
-    </div>
-
-    <form (ngSubmit)="submit()" class="pt-form-grid">
-      <label>
-        Username
-        <input name="username" [(ngModel)]="username" autocomplete="username" required />
-      </label>
-      <label>
-        Password
-        <input
-          name="password"
-          type="password"
-          [(ngModel)]="password"
-          autocomplete="current-password"
-          required
-        />
-      </label>
-
-      @if (errorMessage()) {
-        <p class="pt-error full">{{ errorMessage() }}</p>
-      }
-
-      <button type="submit" class="pt-btn pt-btn-primary full" [disabled]="loading()">
-        {{ loading() ? 'Signing in…' : 'Sign in' }}
-      </button>
-    </form>
+  <div class="login-bg" aria-hidden="true">
+    <div class="login-orb login-orb--a"></div>
+    <div class="login-orb login-orb--b"></div>
+    <div class="login-orb login-orb--c"></div>
+    <div class="login-grid"></div>
   </div>
-  <app-credit variant="login" />
+
+  <div class="login-frame">
+    <aside class="login-showcase" aria-hidden="true">
+      <div class="showcase-inner">
+        <div class="showcase-logo-wrap">
+          <span class="showcase-logo">PT</span>
+        </div>
+        <p class="showcase-eyebrow">Paper trading platform</p>
+        <h2 class="showcase-title">Trade with confidence.<br />Admin with clarity.</h2>
+        <p class="showcase-lead">
+          Manage users, purse balances, trades, and the asset catalog from one secure console.
+        </p>
+        <ul class="showcase-features">
+          <li>
+            <span class="feature-dot" aria-hidden="true"></span>
+            Portfolio & purse operations
+          </li>
+          <li>
+            <span class="feature-dot" aria-hidden="true"></span>
+            Bulk imports with job history
+          </li>
+          <li>
+            <span class="feature-dot" aria-hidden="true"></span>
+            Leaderboards & user insights
+          </li>
+        </ul>
+      </div>
+    </aside>
+
+    <div class="login-shell">
+      <div class="login-card">
+        <header class="login-brand">
+          <div class="login-logo-wrap">
+            <span class="logo">PT</span>
+          </div>
+          <p class="login-eyebrow">Admin access</p>
+          <h1>Welcome back</h1>
+          <p class="login-lead">Sign in to continue to Paper Trade.</p>
+        </header>
+
+        <form (ngSubmit)="submit()" class="login-form">
+          <label class="login-field">
+            <span class="field-label">Username</span>
+            <div class="field-shell">
+              <span class="field-icon" aria-hidden="true">&#64;</span>
+              <input
+                name="username"
+                [(ngModel)]="username"
+                autocomplete="username"
+                placeholder="Enter your username"
+                required
+              />
+            </div>
+          </label>
+
+          <label class="login-field">
+            <span class="field-label">Password</span>
+            <div class="field-shell">
+              <span class="field-icon field-icon-pwd" aria-hidden="true"></span>
+              <input
+                name="password"
+                type="password"
+                [(ngModel)]="password"
+                autocomplete="current-password"
+                placeholder="Enter your password"
+                required
+              />
+            </div>
+          </label>
+
+          @if (errorMessage()) {
+            <div class="login-error full" role="alert">
+              <span class="login-error-icon" aria-hidden="true">!</span>
+              {{ errorMessage() }}
+            </div>
+          }
+
+          <button type="submit" class="login-submit full" [disabled]="loading()">
+            @if (loading()) {
+              <span class="login-spinner" aria-hidden="true"></span>
+              Signing in…
+            } @else {
+              Sign in
+            }
+          </button>
+        </form>
+
+        <app-credit variant="login" />
+      </div>
+    </div>
+  </div>
 </main>

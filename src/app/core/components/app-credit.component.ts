@@ -12,13 +12,10 @@ import { appCreditConfig } from '../config/app-credit.config';
         @if (credit.developers.length) {
           <div class="app-credit-team">
             <span class="app-credit-label">{{ credit.developerLabel }}</span>
-            <ul class="app-credit-names" [class.is-inline]="variant() === 'login'">
-              @for (name of credit.developers; track name; let last = $last) {
+            <ul class="app-credit-names">
+              @for (name of credit.developers; track name) {
                 <li>
                   <span class="app-credit-name">{{ name }}</span>
-                  @if (variant() === 'login' && !last) {
-                    <span class="app-credit-sep" aria-hidden="true">·</span>
-                  }
                 </li>
               }
             </ul>
@@ -77,21 +74,9 @@ import { appCreditConfig } from '../config/app-credit.config';
       gap: 0.15rem;
     }
 
-    .app-credit-names.is-inline {
-      flex-flow: row wrap;
-      justify-content: center;
-      align-items: center;
-      gap: 0;
-    }
-
     .app-credit-names li {
       display: flex;
       align-items: center;
-      gap: 0.35rem;
-    }
-
-    .app-credit-names.is-inline li {
-      display: inline-flex;
     }
 
     .app-credit-name {
@@ -140,30 +125,59 @@ import { appCreditConfig } from '../config/app-credit.config';
     }
 
     .app-credit--login {
-      margin-top: 1.5rem;
-      max-width: 22rem;
-      margin-left: auto;
-      margin-right: auto;
+      margin-top: 1.35rem;
+      padding: 1rem 0 0;
       text-align: center;
+      border-top: 1px solid var(--pt-border);
+    }
+
+    .app-credit--login .app-credit-copy {
       color: var(--pt-text-muted);
+      font-size: 0.7rem;
     }
 
     .app-credit--login .app-credit-team {
       display: flex;
       flex-direction: column;
       align-items: center;
+      margin-top: 0.45rem;
     }
 
     .app-credit--login .app-credit-label {
       color: var(--pt-text-muted);
     }
 
+    .app-credit--login .app-credit-names {
+      align-items: center;
+    }
+
     .app-credit--login .app-credit-name {
       color: var(--pt-text);
+      font-weight: 500;
+      font-size: 0.74rem;
+    }
+
+    .app-credit--login .app-credit-contact {
+      color: var(--pt-text-muted);
     }
 
     .app-credit--login a {
       color: var(--pt-primary);
+    }
+
+    @media (min-width: 900px) {
+      :host-context(.login-card) .app-credit--login {
+        text-align: left;
+        align-items: flex-start;
+      }
+
+      :host-context(.login-card) .app-credit--login .app-credit-team {
+        align-items: flex-start;
+      }
+
+      :host-context(.login-card) .app-credit--login .app-credit-names {
+        align-items: flex-start;
+      }
     }
   `,
 })

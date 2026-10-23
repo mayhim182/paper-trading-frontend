@@ -1,26 +1,39 @@
-<section class="pt-card catalog">
-  <p class="pt-hint catalog-intro">
-    {{ totalElements() }} trade(s) across all users. Open a user’s <strong>Trades</strong> tab for per-trader
-    activity and single-trade entry.
-  </p>
+<section class="pt-card trades-catalog-card">
+  <div class="trades-catalog-head">
+    <div>
+      <h2 class="trades-catalog-title">Global trade feed</h2>
+      <p class="trades-catalog-hint">
+        Latest executions across the platform. Per-trader activity and manual entry live on each user’s
+        Trades tab.
+      </p>
+    </div>
+    <span class="trades-catalog-badge" aria-hidden="true">↕</span>
+  </div>
 
   @if (errorMessage()) {
-    <p class="pt-error">{{ errorMessage() }}</p>
+    <div class="trades-state-banner trades-state-error">{{ errorMessage() }}</div>
   }
+
   @if (loading()) {
-    <p class="pt-hint">Loading…</p>
+    <div class="trades-state-banner trades-state-loading">
+      <span class="trades-spinner" aria-hidden="true"></span>
+      Loading trades…
+    </div>
   } @else if (!trades().length) {
-    <p class="pt-hint">No trades yet.</p>
+    <div class="trades-empty">
+      <p class="trades-empty-title">No trades yet</p>
+      <p class="pt-hint">Record trades from a user profile or switch to the Bulk import tab above.</p>
+    </div>
   } @else {
-    <div class="pt-table-wrap">
-      <table class="pt-table">
+    <div class="pt-table-wrap trades-table-wrap">
+      <table class="pt-table trades-table">
         <thead>
           <tr>
             <th>User</th>
             <th>Asset</th>
             <th>Side</th>
-            <th>Qty</th>
-            <th>Amount</th>
+            <th class="num">Qty</th>
+            <th class="num">Amount (₹)</th>
             <th>Time</th>
             <th></th>
           </tr>
@@ -28,40 +41,60 @@
         <tbody>
           @for (t of trades(); track t.transactionId) {
             <tr>
-              <td>{{ t.userId }}</td>
-              <td>{{ t.assetName ?? t.assetId }}</td>
-              <td>{{ t.transactionType }}</td>
-              <td>{{ t.quantity }}</td>
-              <td>{{ t.transactionAmount }}</td>
-              <td>{{ t.timestamp | date: 'short' }}</td>
-              <td class="actions">
-                <a [routerLink]="['/users', t.userId]" [queryParams]="{ tab: 'trades' }">View trades</a>
+              <td>
+                <a class="trade-user-link" [routerLink]="['/users', t.userId]" [queryParams]="{ tab: 'trades' }">
+                  #{{ t.userId }}
+                </a>
+              </td>
+              <td>
+                <span class="symbol-pill">{{ t.assetName ?? 'Asset ' + t.assetId }}</span>
+              </td>
+              <td>
+                <span [class]="sideClass(t.transactionType)">{{ t.transactionType }}</span>
+              </td>
+              <td class="num">{{ formatQuantity(t.quantity) }}</td>
+              <td class="num amount-cell">{{ formatAmount(t.transactionAmount) }}</td>
+              <td class="time-cell">{{ t.timestamp | date: 'medium' }}</td>
+              <td class="trades-row-actions">
+                <a
+                  class="trades-view-btn"
+                  [routerLink]="['/users', t.userId]"
+                  [queryParams]="{ tab: 'trades' }"
+                >
+                  View trades
+                </a>
               </td>
             </tr>
           }
         </tbody>
       </table>
     </div>
+
     @if (totalPages() > 1) {
-      <div class="pager">
-        <button
-          type="button"
-          class="pt-btn pt-btn-secondary"
-          [disabled]="page() === 0"
-          (click)="load(page() - 1)"
-        >
-          Previous
-        </button>
-        <span>Page {{ page() + 1 }} of {{ totalPages() }}</span>
-        <button
-          type="button"
-          class="pt-btn pt-btn-secondary"
-          [disabled]="page() >= totalPages() - 1"
-          (click)="load(page() + 1)"
-        >
-          Next
-        </button>
-      </div>
+      <footer class="trades-catalog-footer">
+        <p class="trades-footer-meta">
+          Page {{ page() + 1 }} of {{ totalPages() }} · {{ totalElements() }} total trades
+        </p>
+        <div class="trades-pager">
+          <button
+            type="button"
+            class="pt-btn pt-btn-secondary"
+            [disabled]="page() === 0"
+            (click)="load(page() - 1)"
+          >
+            Previous
+          </button>
+          <span class="trades-pager-label">{{ page() + 1 }} / {{ totalPages() }}</span>
+          <button
+            type="button"
+            class="pt-btn pt-btn-secondary"
+            [disabled]="page() >= totalPages() - 1"
+            (click)="load(page() + 1)"
+          >
+            Next
+          </button>
+        </div>
+      </footer>
     }
   }
 </section>

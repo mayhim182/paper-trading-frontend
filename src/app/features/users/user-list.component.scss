@@ -1,18 +1,1 @@
-.actions {
-  text-align: right;
-}
-
-.actions a {
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.pager {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 1rem;
-  margin-top: 1.25rem;
-  font-size: 0.9rem;
-  color: var(--pt-text-muted);
-}
+/* Users list visuals live in styles.scss (.users-page) */

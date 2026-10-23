@@ -1,23 +1,47 @@
-<div class="pt-page">
-  <header class="pt-page-header">
-    <div>
-      <h1>Trades</h1>
-      <p class="pt-lead">
-        @if (activeTab() === 'catalog') {
-          Global trade activity across all users
-        } @else if (activeTab() === 'import') {
-          Upload a CSV to record trades in the background
-        } @else {
-          Review past trade CSV import jobs and row-level outcomes
-        }
-      </p>
+<div class="trades-page pt-page">
+  <header class="trades-hero">
+    <div class="trades-hero-top">
+      <div class="trades-hero-copy">
+        <p class="trades-eyebrow">Market activity</p>
+        <h1>Trades</h1>
+        <p class="trades-lead">
+          @if (activeTab() === 'catalog') {
+            Browse executions across all traders, or open a user’s Trades tab for entries and history.
+          } @else if (activeTab() === 'import') {
+            Upload a CSV to record trades in the background.
+          } @else {
+            Review past trade CSV import jobs and row-level outcomes.
+          }
+        </p>
+      </div>
     </div>
+
+    @if (activeTab() === 'catalog' && catalogStats(); as stats) {
+      <dl class="trades-stat-strip">
+        <div class="stat-tile">
+          <dt>Total trades</dt>
+          <dd>{{ stats.totalElements }}</dd>
+        </div>
+        <div class="stat-tile">
+          <dt>On this page</dt>
+          <dd>{{ stats.onPage }}</dd>
+        </div>
+        <div class="stat-tile">
+          <dt>Buys / sells</dt>
+          <dd>{{ stats.buysOnPage }} / {{ stats.sellsOnPage }}</dd>
+        </div>
+        <div class="stat-tile">
+          <dt>Page</dt>
+          <dd>{{ stats.totalPages ? stats.page + 1 : 0 }} / {{ stats.totalPages || 1 }}</dd>
+        </div>
+      </dl>
+    }
   </header>
 
-  <nav class="pt-tabs trades-tabs" aria-label="Trades sections">
+  <nav class="trades-tabs" aria-label="Trades sections">
     <button
       type="button"
-      class="pt-tab"
+      class="trades-tab"
       [class.active]="activeTab() === 'catalog'"
       (click)="setTab('catalog')"
     >
@@ -25,7 +49,7 @@
     </button>
     <button
       type="button"
-      class="pt-tab"
+      class="trades-tab"
       [class.active]="activeTab() === 'import'"
       (click)="setTab('import')"
     >
@@ -33,7 +57,7 @@
     </button>
     <button
       type="button"
-      class="pt-tab"
+      class="trades-tab"
       [class.active]="activeTab() === 'history'"
       (click)="setTab('history')"
     >
@@ -42,7 +66,7 @@
   </nav>
 
   @if (activeTab() === 'catalog') {
-    <app-trade-catalog />
+    <app-trade-catalog (statsChange)="onCatalogStats($event)" />
   }
 
   @if (activeTab() === 'import') {

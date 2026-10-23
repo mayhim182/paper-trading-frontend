@@ -1,22 +1,36 @@
-<section class="pt-card catalog">
-  <p class="pt-hint catalog-intro">
-    Cash balances and ledger entries are managed per trader. Open a user and use the
-    <strong>Purse</strong> tab for balance and transaction history.
-  </p>
+<section class="pt-card purse-catalog-card">
+  <div class="purse-catalog-head">
+    <div>
+      <h2 class="purse-catalog-title">Trader directory</h2>
+      <p class="purse-catalog-hint">
+        Select a trader to open their purse tab — balances and ledger live on the user profile.
+      </p>
+    </div>
+    <span class="purse-catalog-badge" aria-hidden="true">₹</span>
+  </div>
 
   @if (errorMessage()) {
-    <p class="pt-error">{{ errorMessage() }}</p>
+    <div class="purse-state-banner purse-state-error">{{ errorMessage() }}</div>
   }
+
   @if (loading()) {
-    <p class="pt-hint">Loading…</p>
+    <div class="purse-state-banner purse-state-loading">
+      <span class="purse-spinner" aria-hidden="true"></span>
+      Loading traders…
+    </div>
+  } @else if (!users().length) {
+    <div class="purse-empty">
+      <p class="purse-empty-title">No traders found</p>
+      <p class="pt-hint">Add users first, then manage purse entries from their profile.</p>
+      <a routerLink="/users/new" class="pt-btn pt-btn-primary">+ New user</a>
+    </div>
   } @else {
-    <div class="pt-table-wrap">
-      <table class="pt-table">
+    <div class="pt-table-wrap purse-table-wrap">
+      <table class="pt-table purse-table">
         <thead>
           <tr>
-            <th>ID</th>
+            <th>Trader</th>
             <th>Username</th>
-            <th>Name</th>
             <th>Status</th>
             <th></th>
           </tr>
@@ -24,40 +38,63 @@
         <tbody>
           @for (u of users(); track u.userId) {
             <tr>
-              <td>{{ u.userId }}</td>
-              <td>{{ u.username }}</td>
-              <td>{{ u.firstName }} {{ u.lastName }}</td>
+              <td>
+                <div class="user-identity">
+                  <span class="user-avatar purse-avatar" [class]="avatarTone(u.userId)" aria-hidden="true">
+                    {{ initials(u) }}
+                  </span>
+                  <div class="user-identity-text">
+                    <span class="user-display-name">{{ displayName(u) }}</span>
+                    <span class="user-id-muted">#{{ u.userId }}</span>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <span class="username-pill">{{ u.username }}</span>
+              </td>
               <td>
                 <span [class]="statusClass(u.status)">{{ u.status ?? '—' }}</span>
               </td>
-              <td class="actions">
-                <a [routerLink]="['/users', u.userId]" [queryParams]="{ tab: 'purse' }">View purse</a>
+              <td class="purse-row-actions">
+                <a
+                  class="purse-view-btn"
+                  [routerLink]="['/users', u.userId]"
+                  [queryParams]="{ tab: 'purse' }"
+                >
+                  View purse
+                </a>
               </td>
             </tr>
           }
         </tbody>
       </table>
     </div>
+
     @if (totalPages() > 1) {
-      <div class="pager">
-        <button
-          type="button"
-          class="pt-btn pt-btn-secondary"
-          [disabled]="page() === 0"
-          (click)="load(page() - 1)"
-        >
-          Previous
-        </button>
-        <span>Page {{ page() + 1 }} of {{ totalPages() }}</span>
-        <button
-          type="button"
-          class="pt-btn pt-btn-secondary"
-          [disabled]="page() >= totalPages() - 1"
-          (click)="load(page() + 1)"
-        >
-          Next
-        </button>
-      </div>
+      <footer class="purse-catalog-footer">
+        <p class="purse-footer-meta">
+          Page {{ page() + 1 }} of {{ totalPages() }} · {{ totalElements() }} traders
+        </p>
+        <div class="purse-pager">
+          <button
+            type="button"
+            class="pt-btn pt-btn-secondary"
+            [disabled]="page() === 0"
+            (click)="load(page() - 1)"
+          >
+            Previous
+          </button>
+          <span class="purse-pager-label">{{ page() + 1 }} / {{ totalPages() }}</span>
+          <button
+            type="button"
+            class="pt-btn pt-btn-secondary"
+            [disabled]="page() >= totalPages() - 1"
+            (click)="load(page() + 1)"
+          >
+            Next
+          </button>
+        </div>
+      </footer>
     }
   }
 </section>
