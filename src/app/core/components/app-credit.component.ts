@@ -105,23 +105,23 @@ import { appCreditConfig } from '../config/app-credit.config';
     }
 
     .app-credit--sidebar {
-      margin-top: 1rem;
+      margin-top: 0.25rem;
       padding-top: 0.85rem;
-      border-top: 1px solid rgb(255 255 255 / 8%);
-      color: #64748b;
+      border-top: 1px solid var(--pt-sidebar-divider);
+      color: var(--pt-sidebar-credit-fg);
     }
 
     .app-credit--sidebar .app-credit-label {
-      color: #64748b;
+      color: var(--pt-sidebar-credit-fg);
     }
 
     .app-credit--sidebar .app-credit-name {
-      color: #cbd5e1;
+      color: var(--pt-sidebar-credit-name);
       font-weight: 500;
     }
 
     .app-credit--sidebar a {
-      color: #cbd5e1;
+      color: var(--pt-sidebar-credit-name);
     }
 
     .app-credit--login {

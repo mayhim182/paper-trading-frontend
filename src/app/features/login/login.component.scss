@@ -1,3 +1,22 @@
+.login-theme {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  z-index: 2;
+}
+
+.login-theme .pt-theme-toggle {
+  --pt-theme-toggle-bg: rgb(255 255 255 / 8%);
+  --pt-theme-toggle-border: rgb(255 255 255 / 14%);
+  --pt-theme-toggle-text: #e2e8f0;
+}
+
+.login-theme .pt-theme-toggle:hover {
+  --pt-accent-soft: rgb(255 255 255 / 12%);
+  border-color: rgb(255 255 255 / 25%);
+  background: rgb(255 255 255 / 12%);
+}
+
 .login-page {
   position: relative;
   min-height: 100vh;

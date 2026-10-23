@@ -1,28 +1,66 @@
 <div class="app-layout">
   <aside class="sidebar">
-    <div class="sidebar-brand">
-      <span class="logo">PT</span>
-      <div>
-        <strong>Paper Trade</strong>
-        <small>Admin</small>
+    <div class="sidebar-backdrop" aria-hidden="true"></div>
+
+    <div class="sidebar-inner">
+      <header class="sidebar-brand">
+        <div class="sidebar-logo-wrap">
+          <span class="logo">PT</span>
+        </div>
+        <div class="sidebar-brand-text">
+          <p class="sidebar-eyebrow">Paper Trade</p>
+          <strong>Admin Console</strong>
+        </div>
+      </header>
+
+      <nav class="sidebar-nav" aria-label="Main navigation">
+        <p class="sidebar-nav-label">Navigation</p>
+        <a
+          routerLink="/users"
+          routerLinkActive="active"
+          class="sidebar-link"
+          [routerLinkActiveOptions]="{ exact: true }"
+        >
+          <span class="sidebar-link-icon" aria-hidden="true">◎</span>
+          <span class="sidebar-link-text">Users</span>
+        </a>
+        <a routerLink="/purse" routerLinkActive="active" class="sidebar-link">
+          <span class="sidebar-link-icon" aria-hidden="true">₹</span>
+          <span class="sidebar-link-text">Purse</span>
+        </a>
+        <a routerLink="/trades" routerLinkActive="active" class="sidebar-link">
+          <span class="sidebar-link-icon" aria-hidden="true">↕</span>
+          <span class="sidebar-link-text">Trades</span>
+        </a>
+        <a routerLink="/assets" routerLinkActive="active" class="sidebar-link">
+          <span class="sidebar-link-icon" aria-hidden="true">◆</span>
+          <span class="sidebar-link-text">Assets</span>
+        </a>
+        <a routerLink="/leaderboard" routerLinkActive="active" class="sidebar-link">
+          <span class="sidebar-link-icon" aria-hidden="true">★</span>
+          <span class="sidebar-link-text">Leaderboard</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <app-theme-toggle />
+
+        @if (auth.currentUser(); as user) {
+          <div class="sidebar-user-card">
+            <span class="sidebar-user-avatar" aria-hidden="true">{{ userInitial(user.username) }}</span>
+            <div class="sidebar-user-meta">
+              <p class="sidebar-user-name">{{ user.username }}</p>
+              <span class="sidebar-role-pill">{{ user.role }}</span>
+            </div>
+          </div>
+        }
+
+        <button type="button" class="sidebar-logout" (click)="logout()">Sign out</button>
+        <app-credit variant="sidebar" />
       </div>
     </div>
-    <nav class="sidebar-nav">
-      <a routerLink="/users" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Users</a>
-      <a routerLink="/purse" routerLinkActive="active">Purse</a>
-      <a routerLink="/trades" routerLinkActive="active">Trades</a>
-      <a routerLink="/assets" routerLinkActive="active">Assets</a>
-      <a routerLink="/leaderboard" routerLinkActive="active">Leaderboard</a>
-    </nav>
-    <div class="sidebar-footer">
-      @if (auth.currentUser(); as user) {
-        <p class="who">{{ user.username }}</p>
-        <p class="role">{{ user.role }}</p>
-      }
-      <button type="button" class="pt-btn pt-btn-secondary logout" (click)="logout()">Sign out</button>
-      <app-credit variant="sidebar" />
-    </div>
   </aside>
+
   <div class="main">
     <router-outlet />
   </div>
