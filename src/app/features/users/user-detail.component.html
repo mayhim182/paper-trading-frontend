@@ -149,20 +149,20 @@
             <p class="ud-inline-error">{{ purseFormError() }}</p>
           }
           <div class="ud-form-grid">
-            <label>
-              Type
-              <select
+            <label class="ud-field">
+              <span class="ud-field-label">Transaction type</span>
+              <app-pt-select
                 [(ngModel)]="purseTxType"
                 name="purseType"
+                [options]="purseTypeOptions"
+                placeholder="Choose transaction type"
                 [disabled]="u.status !== 'active' || purseSubmitting()"
-              >
-                <option value="CASH_IN">Cash in</option>
-                <option value="CASH_OUT">Cash out</option>
-              </select>
+              />
             </label>
-            <label>
-              Amount (₹)
+            <label class="ud-field">
+              <span class="ud-field-label">Amount (₹)</span>
               <input
+                class="ud-input ud-input--amount"
                 [(ngModel)]="purseAmount"
                 name="purseAmount"
                 type="text"
@@ -172,9 +172,10 @@
                 [disabled]="u.status !== 'active' || purseSubmitting()"
               />
             </label>
-            <label class="full">
-              Comment (optional)
+            <label class="ud-field full">
+              <span class="ud-field-label">Comment (optional)</span>
               <input
+                class="ud-input"
                 [(ngModel)]="purseComment"
                 name="purseComment"
                 type="text"
@@ -278,29 +279,62 @@
         <section class="ud-panel ud-form-panel">
           <header class="ud-panel-head">
             <h2>Record trade</h2>
-            <p>Submit a buy or sell against an asset in the catalog.</p>
+            <p>
+              Submit a buy or sell. Enter quantity and price per asset; total value is calculated on the server.
+            </p>
           </header>
+          @if (assetsLoadError()) {
+            <p class="ud-inline-error">{{ assetsLoadError() }}</p>
+          }
+          @if (tradeFormSuccess()) {
+            <p class="ud-inline-success" role="status">{{ tradeFormSuccess() }}</p>
+          }
+          @if (tradeFormError()) {
+            <p class="ud-inline-error">{{ tradeFormError() }}</p>
+          }
           <div class="ud-form-grid">
-            <label>
-              Asset
-              <select [(ngModel)]="tradeAssetId" name="asset">
-                <option [ngValue]="0" disabled>Select asset</option>
-                @for (a of assets(); track a.assetId) {
-                  <option [ngValue]="a.assetId">
-                    {{ a.assetIdentifierSymbol }} — {{ a.assetName }}
-                  </option>
-                }
-              </select>
+            <label class="ud-field ud-field-wide">
+              <span class="ud-field-label">Asset</span>
+              <app-pt-select
+                [(ngModel)]="tradeAssetId"
+                name="asset"
+                variant="catalog"
+                [options]="tradeAssetOptions()"
+                [placeholder]="
+                  assetsLoading() ? 'Loading assets…' : assets().length ? 'Choose a scrip' : 'No active assets'
+                "
+                [disabled]="assetsLoading() || !assets().length"
+              />
+              @if (assetsLoading()) {
+                <span class="ud-field-hint">Loading active scrips from catalog…</span>
+              } @else if (!assets().length && !assetsLoadError()) {
+                <span class="ud-field-hint">Add active assets under Assets before trading.</span>
+              }
             </label>
-            <label>
-              Side
-              <select [(ngModel)]="tradeSide" name="side">
-                <option value="BUY">Buy</option>
-                <option value="SELL">Sell</option>
-              </select>
+            <label class="ud-field">
+              <span class="ud-field-label">Side</span>
+              <app-pt-select
+                [(ngModel)]="tradeSide"
+                name="side"
+                [options]="tradeSideOptions"
+                placeholder="Choose side"
+              />
             </label>
-            <label>Quantity <input [(ngModel)]="tradeQty" name="qty" /></label>
-            <label>Amount (₹) <input [(ngModel)]="tradeAmount" name="amt" /></label>
+            <label class="ud-field">
+              <span class="ud-field-label">Quantity</span>
+              <input class="ud-input ud-input--num" [(ngModel)]="tradeQty" name="qty" inputmode="decimal" />
+            </label>
+            <label class="ud-field">
+              <span class="ud-field-label">Price per asset (₹)</span>
+              <input
+                class="ud-input ud-input--amount"
+                [(ngModel)]="tradeUnitPrice"
+                name="unitPrice"
+                inputmode="decimal"
+                placeholder="e.g. 250.50"
+              />
+              <span class="ud-field-hint">Not the line total — unit price only.</span>
+            </label>
             <div class="full ud-form-actions">
               <button
                 type="button"
@@ -327,7 +361,7 @@
                     <th>Side</th>
                     <th>Asset</th>
                     <th class="num">Qty</th>
-                    <th class="num">Amount (₹)</th>
+                    <th class="num">Total (₹)</th>
                     <th>Time</th>
                   </tr>
                 </thead>
@@ -360,8 +394,14 @@
             <p>Run purse and trade extracts for a date range (ISO timestamps).</p>
           </header>
           <div class="ud-form-grid">
-            <label>From <input [(ngModel)]="reportFrom" name="from" /></label>
-            <label>To <input [(ngModel)]="reportTo" name="to" /></label>
+            <label class="ud-field">
+              <span class="ud-field-label">From (ISO)</span>
+              <input class="ud-input" [(ngModel)]="reportFrom" name="from" />
+            </label>
+            <label class="ud-field">
+              <span class="ud-field-label">To (ISO)</span>
+              <input class="ud-input" [(ngModel)]="reportTo" name="to" />
+            </label>
             <div class="full ud-form-actions">
               <button type="button" class="pt-btn pt-btn-primary" (click)="runReports()">Run reports</button>
             </div>

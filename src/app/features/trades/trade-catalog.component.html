@@ -44,7 +44,8 @@
             <tr>
               <td>
                 <a class="trade-user-link" [routerLink]="['/users', t.userId]" [queryParams]="{ tab: 'trades' }">
-                  #{{ t.userId }}
+                  <span class="trade-user-name">{{ tradeUsername(t) }}</span>
+                  <span class="trade-user-id">#{{ t.userId }}</span>
                 </a>
               </td>
               <td>

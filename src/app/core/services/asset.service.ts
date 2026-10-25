@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { Observable, switchMap, takeWhile, timer } from 'rxjs';
+import { forkJoin, map, Observable, of, switchMap, takeWhile, timer } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   AssetImportListResponse,
@@ -21,6 +21,9 @@ const TERMINAL_ASSET_IMPORT_STATUSES: ReadonlySet<AssetImportStatus> = new Set([
   'PARTIAL',
   'FAILED',
 ]);
+
+/** Backend asset list page size cap (see paper-trade.asset-list.max-page-size). */
+const ASSET_LIST_MAX_PAGE_SIZE = 100;
 
 @Injectable({ providedIn: 'root' })
 export class AssetService {
@@ -44,6 +47,26 @@ export class AssetService {
     }
 
     return this.http.get<AssetListResponse>(`${this.base}/assets`, { params });
+  }
+
+  /** Fetches every page of assets (respecting API max page size). */
+  listAllAssets(
+    options: Omit<AssetListOptions, 'page' | 'size'> = {},
+  ): Observable<Asset[]> {
+    const size = ASSET_LIST_MAX_PAGE_SIZE;
+    return this.listAssets({ ...options, page: 0, size }).pipe(
+      switchMap((first) => {
+        if (first.totalPages <= 1) {
+          return of(first.content);
+        }
+        const remainingPages = Array.from({ length: first.totalPages - 1 }, (_, i) => i + 1);
+        return forkJoin(
+          remainingPages.map((page) =>
+            this.listAssets({ ...options, page, size }).pipe(map((response) => response.content)),
+          ),
+        ).pipe(map((chunks) => [...first.content, ...chunks.flat()]));
+      }),
+    );
   }
 
   getAsset(assetId: number): Observable<Asset> {

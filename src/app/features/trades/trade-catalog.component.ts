@@ -60,6 +60,11 @@ export class TradeCatalogComponent implements OnInit {
     return side === 'BUY' ? 'side-pill side-buy' : 'side-pill side-sell';
   }
 
+  tradeUsername(t: TradeTransaction): string {
+    const name = t.username?.trim();
+    return name ? name : `User ${t.userId}`;
+  }
+
   formatQuantity(value: string): string {
     const n = Number(value);
     if (!Number.isFinite(n)) return value;

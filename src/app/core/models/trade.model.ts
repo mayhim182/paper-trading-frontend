@@ -3,6 +3,7 @@ export type TradeSide = 'BUY' | 'SELL';
 export interface TradeTransaction {
   transactionId: string;
   userId: number;
+  username: string | null;
   assetId: number;
   assetName: string | null;
   transactionType: TradeSide;
@@ -23,7 +24,7 @@ export interface SubmitTradeRequest {
   assetId: number;
   side: TradeSide;
   quantity: string;
-  transactionAmount: string;
+  unitPrice: string;
   timestamp?: string;
 }
 

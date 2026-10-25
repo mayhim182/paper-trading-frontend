@@ -16,16 +16,27 @@ import { ReportService } from '../../core/services/report.service';
 import { TradeService } from '../../core/services/trade.service';
 import { UserService } from '../../core/services/user.service';
 import { Holding } from '../../core/models/asset.model';
+import { PtSelectComponent, PtSelectOption } from '../../core/components/pt-select.component';
 
 type Tab = 'overview' | 'purse' | 'holdings' | 'trades' | 'reports';
 
 const USER_DETAIL_TABS: Tab[] = ['overview', 'purse', 'holdings', 'trades', 'reports'];
-const PURSE_SUCCESS_DISMISS_MS = 5000;
+const FORM_SUCCESS_DISMISS_MS = 5000;
+
+const PURSE_TYPE_OPTIONS: PtSelectOption[] = [
+  { value: 'CASH_IN', label: 'Cash in', hint: 'Credit this trader’s purse', tone: 'cash-in' },
+  { value: 'CASH_OUT', label: 'Cash out', hint: 'Debit this trader’s purse', tone: 'cash-out' },
+];
+
+const TRADE_SIDE_OPTIONS: PtSelectOption[] = [
+  { value: 'BUY', label: 'Buy', hint: 'Add shares to holdings', tone: 'buy' },
+  { value: 'SELL', label: 'Sell', hint: 'Reduce holdings', tone: 'sell' },
+];
 
 @Component({
   selector: 'app-user-detail',
   standalone: true,
-  imports: [RouterLink, FormsModule, DatePipe],
+  imports: [RouterLink, FormsModule, DatePipe, PtSelectComponent],
   templateUrl: './user-detail.component.html',
   styleUrl: './user-detail.component.scss',
 })
@@ -48,6 +59,8 @@ export class UserDetailComponent implements OnInit, OnDestroy {
   holdings = signal<Holding[]>([]);
   trades = signal<TradeTransaction[]>([]);
   assets = signal<Asset[]>([]);
+  assetsLoading = signal(false);
+  assetsLoadError = signal<string | null>(null);
 
   reportFrom = '2020-01-01T00:00:00Z';
   reportTo = new Date().toISOString();
@@ -57,8 +70,13 @@ export class UserDetailComponent implements OnInit, OnDestroy {
   tradeAssetId = 0;
   tradeSide: 'BUY' | 'SELL' = 'BUY';
   tradeQty = '1';
-  tradeAmount = '100';
+  tradeUnitPrice = '10';
   tradeSubmitting = signal(false);
+  tradeFormSuccess = signal<string | null>(null);
+  tradeFormError = signal<string | null>(null);
+
+  readonly purseTypeOptions = PURSE_TYPE_OPTIONS;
+  readonly tradeSideOptions = TRADE_SIDE_OPTIONS;
 
   purseTxType: PurseTransactionType = 'CASH_IN';
   purseAmount = '';
@@ -70,9 +88,9 @@ export class UserDetailComponent implements OnInit, OnDestroy {
   statusPatch = signal(false);
 
   private purseSuccessDismissTimer: ReturnType<typeof setTimeout> | null = null;
+  private tradeSuccessDismissTimer: ReturnType<typeof setTimeout> | null = null;
 
   ngOnInit(): void {
-    this.assetApi.listAssets({ page: 0, size: 500 }).subscribe({ next: (res) => this.assets.set(res.content) });
     this.route.paramMap.subscribe((p) => {
       const id = Number(p.get('userId'));
       if (!Number.isFinite(id)) return;
@@ -85,6 +103,7 @@ export class UserDetailComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.clearPurseSuccessDismiss();
+    this.clearTradeSuccessDismiss();
   }
 
   private applyTabFromRoute(): void {
@@ -103,11 +122,42 @@ export class UserDetailComponent implements OnInit, OnDestroy {
       this.clearPurseSuccessDismiss();
       this.purseFormError.set(null);
     }
+    if (t !== 'trades') {
+      this.clearTradeSuccessDismiss();
+      this.tradeFormError.set(null);
+    }
     const id = this.userId();
     if (!id) return;
     if (t === 'purse') this.loadPurse(id);
     if (t === 'holdings') this.loadHoldings(id);
-    if (t === 'trades') this.loadTrades(id);
+    if (t === 'trades') {
+      this.loadTrades(id);
+      this.loadTradeAssets();
+    }
+  }
+
+  loadTradeAssets(): void {
+    this.assetsLoading.set(true);
+    this.assetsLoadError.set(null);
+    this.assetApi
+      .listAllAssets({
+        filters: [{ field: 'status', operator: 'eq', value: 'ACTIVE' }],
+        sorts: [{ field: 'assetIdentifierSymbol', direction: 'asc' }],
+      })
+      .subscribe({
+        next: (list) => {
+          this.assets.set(list);
+          this.assetsLoading.set(false);
+          if (list.length && this.tradeAssetId === 0) {
+            this.tradeAssetId = list[0].assetId;
+          }
+        },
+        error: (err) => {
+          this.assets.set([]);
+          this.assetsLoading.set(false);
+          this.assetsLoadError.set(err.error?.message ?? 'Could not load assets for trading.');
+        },
+      });
   }
 
   reloadUser(id: number): void {
@@ -162,6 +212,14 @@ export class UserDetailComponent implements OnInit, OnDestroy {
 
   purseTypeClass(type: string): string {
     return type === 'CASH_IN' ? 'ud-side-pill ud-side-buy' : 'ud-side-pill ud-side-sell';
+  }
+
+  tradeAssetOptions(): PtSelectOption[] {
+    return this.assets().map((a) => ({
+      value: a.assetId,
+      label: a.assetIdentifierSymbol,
+      hint: a.assetName,
+    }));
   }
 
   loadPurse(id: number): void {
@@ -227,7 +285,7 @@ export class UserDetailComponent implements OnInit, OnDestroy {
     this.purseSuccessDismissTimer = setTimeout(() => {
       this.purseFormSuccess.set(null);
       this.purseSuccessDismissTimer = null;
-    }, PURSE_SUCCESS_DISMISS_MS);
+    }, FORM_SUCCESS_DISMISS_MS);
   }
 
   private clearPurseSuccessDismiss(): void {
@@ -236,6 +294,23 @@ export class UserDetailComponent implements OnInit, OnDestroy {
       this.purseSuccessDismissTimer = null;
     }
     this.purseFormSuccess.set(null);
+  }
+
+  private showTradeSuccess(message: string): void {
+    this.clearTradeSuccessDismiss();
+    this.tradeFormSuccess.set(message);
+    this.tradeSuccessDismissTimer = setTimeout(() => {
+      this.tradeFormSuccess.set(null);
+      this.tradeSuccessDismissTimer = null;
+    }, FORM_SUCCESS_DISMISS_MS);
+  }
+
+  private clearTradeSuccessDismiss(): void {
+    if (this.tradeSuccessDismissTimer != null) {
+      clearTimeout(this.tradeSuccessDismissTimer);
+      this.tradeSuccessDismissTimer = null;
+    }
+    this.tradeFormSuccess.set(null);
   }
 
   loadHoldings(id: number): void {
@@ -266,24 +341,31 @@ export class UserDetailComponent implements OnInit, OnDestroy {
   submitTrade(): void {
     const id = this.userId();
     if (!id || !this.tradeAssetId) return;
+
+    this.tradeFormError.set(null);
+    this.clearTradeSuccessDismiss();
     this.tradeSubmitting.set(true);
     this.tradeApi
       .submitTrade(id, {
         assetId: this.tradeAssetId,
         side: this.tradeSide,
         quantity: this.tradeQty,
-        transactionAmount: this.tradeAmount,
+        unitPrice: this.tradeUnitPrice,
       })
       .subscribe({
-        next: () => {
+        next: (tx) => {
           this.tradeSubmitting.set(false);
+          const assetLabel = tx.assetName?.trim() || `asset #${tx.assetId}`;
+          this.showTradeSuccess(
+            `${tx.transactionType} ${tx.quantity} ${assetLabel} posted successfully. Total: ₹${this.formatMoney(tx.transactionAmount)}.`,
+          );
           this.loadPurse(id);
           this.loadHoldings(id);
           this.loadTrades(id);
         },
         error: (err) => {
           this.tradeSubmitting.set(false);
-          this.errorMessage.set(err.error?.message ?? 'Trade failed.');
+          this.tradeFormError.set(err.error?.message ?? 'Trade failed.');
         },
       });
   }
