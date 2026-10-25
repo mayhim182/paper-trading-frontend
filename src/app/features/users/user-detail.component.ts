@@ -103,6 +103,11 @@ export class UserDetailComponent implements OnInit, OnDestroy {
   purseSummary = signal<PurseSummaryResponse | null>(null);
   purseTx = signal<PurseTransactionResponse[]>([]);
   holdings = signal<Holding[]>([]);
+  holdingsLoading = signal(false);
+  holdingsPage = signal(0);
+  holdingsTotalElements = signal(0);
+  holdingsTotalPages = signal(0);
+  readonly holdingsPageSize = 20;
   trades = signal<TradeTransaction[]>([]);
   assets = signal<Asset[]>([]);
   assetsLoading = signal(false);
@@ -366,8 +371,32 @@ export class UserDetailComponent implements OnInit, OnDestroy {
     this.tradeFormSuccess.set(null);
   }
 
-  loadHoldings(id: number): void {
-    this.assetApi.getHoldings(id).subscribe({ next: (h) => this.holdings.set(h) });
+  loadHoldings(id: number, page = 0): void {
+    this.holdingsLoading.set(true);
+    this.assetApi.listHoldings(id, { page, size: this.holdingsPageSize }).subscribe({
+      next: (res) => {
+        this.holdings.set(res.content);
+        this.holdingsPage.set(res.page);
+        this.holdingsTotalElements.set(res.totalElements);
+        this.holdingsTotalPages.set(res.totalPages);
+        this.holdingsLoading.set(false);
+      },
+      error: () => {
+        this.holdings.set([]);
+        this.holdingsTotalElements.set(0);
+        this.holdingsTotalPages.set(0);
+        this.holdingsLoading.set(false);
+      },
+    });
+  }
+
+  loadHoldingsPage(page: number): void {
+    const id = this.userId();
+    const totalPages = this.holdingsTotalPages() || 1;
+    if (!id || page < 0 || page >= totalPages) {
+      return;
+    }
+    this.loadHoldings(id, page);
   }
 
   loadTrades(id: number): void {

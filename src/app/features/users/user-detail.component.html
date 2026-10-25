@@ -50,7 +50,7 @@
           </div>
           <div class="stat-tile">
             <dt>Holdings</dt>
-            <dd>{{ holdings().length }}</dd>
+            <dd>{{ holdingsTotalElements() }}</dd>
           </div>
           <div class="stat-tile">
             <dt>Trades</dt>
@@ -240,15 +240,22 @@
         <section class="ud-panel">
           <header class="ud-panel-head">
             <h2>Portfolio holdings</h2>
-            <p>Open positions and cost basis for this account.</p>
+            <p>
+              Open positions and cost basis for this account.
+              @if (holdingsTotalElements() > 0) {
+                · {{ holdingsTotalElements() }} positions · Page {{ holdingsPage() + 1 }} of
+                {{ holdingsTotalPages() || 1 }}
+              }
+            </p>
           </header>
-          @if (holdings().length) {
-            <div class="pt-table-wrap ud-table-wrap">
+          @if (holdingsTotalElements() > 0) {
+            <div class="pt-table-wrap ud-table-wrap" [class.ud-table-wrap--loading]="holdingsLoading()">
               <table class="pt-table ud-table">
                 <thead>
                   <tr>
                     <th>Asset</th>
                     <th class="num">Quantity</th>
+                    <th class="num">Avg price (₹)</th>
                     <th class="num">Cost basis (₹)</th>
                   </tr>
                 </thead>
@@ -260,13 +267,41 @@
                         <span class="ud-muted">#{{ h.assetId }}</span>
                       </td>
                       <td class="num">{{ h.quantity }}</td>
+                      <td class="num">₹{{ formatMoney(h.averageUnitPrice) }}</td>
                       <td class="num">₹{{ formatMoney(h.purchaseAmount) }}</td>
                     </tr>
                   }
                 </tbody>
               </table>
             </div>
-          } @else {
+            <footer class="ud-report-footer">
+              <p class="ud-report-footer-meta">
+                Showing {{ holdings().length }} of {{ holdingsTotalElements() }} ·
+                {{ holdingsPageSize }} per page
+              </p>
+              <div class="ud-report-pager">
+                <button
+                  type="button"
+                  class="pt-btn pt-btn-secondary"
+                  [disabled]="holdingsLoading() || holdingsPage() === 0"
+                  (click)="loadHoldingsPage(holdingsPage() - 1)"
+                >
+                  Previous
+                </button>
+                <span class="ud-report-pager-label"
+                  >{{ holdingsPage() + 1 }} / {{ holdingsTotalPages() || 1 }}</span
+                >
+                <button
+                  type="button"
+                  class="pt-btn pt-btn-secondary"
+                  [disabled]="holdingsLoading() || holdingsPage() >= (holdingsTotalPages() || 1) - 1"
+                  (click)="loadHoldingsPage(holdingsPage() + 1)"
+                >
+                  Next
+                </button>
+              </div>
+            </footer>
+          } @else if (!holdingsLoading()) {
             <div class="ud-empty">
               <p class="ud-empty-title">No holdings yet</p>
               <p class="pt-hint">Execute a buy trade to build this portfolio.</p>
@@ -280,7 +315,7 @@
           <header class="ud-panel-head">
             <h2>Record trade</h2>
             <p>
-              Submit a buy or sell. Enter quantity and price per asset; total value is calculated on the server.
+              Submit a buy or sell. Enter quantity and price per asset;
             </p>
           </header>
           @if (assetsLoadError()) {
@@ -597,6 +632,7 @@
                     <tr>
                       <th>Asset</th>
                       <th class="num">Quantity</th>
+                      <th class="num">Avg price (₹)</th>
                       <th class="num">Cost basis (₹)</th>
                     </tr>
                   </thead>
@@ -608,6 +644,7 @@
                           <span class="ud-muted">#{{ h.assetId }}</span>
                         </td>
                         <td class="num">{{ h.quantity }}</td>
+                        <td class="num">₹{{ formatMoney(h.averageUnitPrice) }}</td>
                         <td class="num">₹{{ formatMoney(h.purchaseAmount) }}</td>
                       </tr>
                     }

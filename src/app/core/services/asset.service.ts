@@ -12,7 +12,8 @@ import {
   AssetListOptions,
   AssetListResponse,
   CreateAssetRequest,
-  Holding,
+  HoldingListOptions,
+  HoldingListResponse,
   PatchAssetRequest,
 } from '../models/asset.model';
 
@@ -81,8 +82,22 @@ export class AssetService {
     return this.http.patch<Asset>(`${this.base}/assets/${assetId}`, body);
   }
 
-  getHoldings(userId: number): Observable<Holding[]> {
-    return this.http.get<Holding[]>(`${this.base}/users/${userId}/holdings`);
+  listHoldings(userId: number, options: HoldingListOptions = {}): Observable<HoldingListResponse> {
+    const page = options.page ?? 0;
+    const size = options.size ?? 20;
+    let params = new HttpParams().set('page', page).set('size', size);
+
+    for (const filter of options.filters ?? []) {
+      params = params.set(`filter[${filter.field}][${filter.operator}]`, filter.value);
+    }
+
+    for (const sort of options.sorts ?? []) {
+      const token =
+        sort.direction === 'desc' ? `-${sort.field}` : `${sort.field},asc`;
+      params = params.append('sort', token);
+    }
+
+    return this.http.get<HoldingListResponse>(`${this.base}/users/${userId}/holdings`, { params });
   }
 
   submitAssetImport(file: File): Observable<AssetImportResponse> {

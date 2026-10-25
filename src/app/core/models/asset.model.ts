@@ -79,5 +79,57 @@ export interface Holding {
   assetName: string | null;
   quantity: string;
   purchaseAmount: string;
+  averageUnitPrice: string;
   updatedAt: string;
+}
+
+export type HoldingListFilterField =
+  | 'assetId'
+  | 'assetName'
+  | 'quantity'
+  | 'purchaseAmount'
+  | 'averageUnitPrice'
+  | 'updatedAt';
+
+export type HoldingListStringFilterOperator = 'eq' | 'ne' | 'contains' | 'startsWith' | 'in';
+
+export type HoldingListFilterOperator =
+  | HoldingListStringFilterOperator
+  | 'gt'
+  | 'gte'
+  | 'lt'
+  | 'lte';
+
+export interface HoldingListFilter {
+  field: HoldingListFilterField;
+  operator: HoldingListFilterOperator;
+  value: string;
+}
+
+export type HoldingListSortField =
+  | 'assetId'
+  | 'assetName'
+  | 'quantity'
+  | 'purchaseAmount'
+  | 'averageUnitPrice'
+  | 'updatedAt';
+
+export interface HoldingListSort {
+  field: HoldingListSortField;
+  direction: 'asc' | 'desc';
+}
+
+export interface HoldingListOptions {
+  page?: number;
+  size?: number;
+  filters?: HoldingListFilter[];
+  sorts?: HoldingListSort[];
+}
+
+export interface HoldingListResponse {
+  content: Holding[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
 }
