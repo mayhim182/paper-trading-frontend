@@ -248,6 +248,32 @@
               }
             </p>
           </header>
+          <div class="ud-holdings-toolbar">
+            <label class="ud-holdings-field">
+              <span class="ud-field-label">Asset name</span>
+              <input
+                type="search"
+                name="holdingsAssetName"
+                [(ngModel)]="holdingsAssetName"
+                (ngModelChange)="onHoldingsAssetNameInput()"
+                placeholder="Search by name"
+                autocomplete="off"
+              />
+            </label>
+            <label class="ud-holdings-field">
+              <span class="ud-field-label">Sort</span>
+              <app-pt-select
+                variant="catalog"
+                name="holdingsSort"
+                [(ngModel)]="holdingsSortPresetId"
+                (ngModelChange)="onHoldingsSortChange()"
+                [options]="holdingSortOptions"
+              />
+            </label>
+            <button type="button" class="pt-btn pt-btn-secondary" (click)="applyHoldingsFilters()">
+              Apply
+            </button>
+          </div>
           @if (holdingsTotalElements() > 0) {
             <div class="pt-table-wrap ud-table-wrap" [class.ud-table-wrap--loading]="holdingsLoading()">
               <table class="pt-table ud-table">
@@ -463,8 +489,30 @@
             </label>
             @if (reportKind === 'holdings') {
               <p class="full ud-field-hint">
-                Holdings snapshot ignores the date range and reflects current positions.
+                Holdings snapshot ignores the date range. Set asset name and sort above, then run the report to apply.
               </p>
+              <label class="ud-field">
+                <span class="ud-field-label">Asset name</span>
+                <input
+                  type="search"
+                  class="ud-input"
+                  name="reportHoldingsAssetName"
+                  [(ngModel)]="reportHoldingsAssetName"
+                  placeholder="Contains…"
+                  [disabled]="reportRunning()"
+                  autocomplete="off"
+                />
+              </label>
+              <label class="ud-field">
+                <span class="ud-field-label">Sort</span>
+                <app-pt-select
+                  [(ngModel)]="reportHoldingsSortPresetId"
+                  name="reportHoldingsSort"
+                  [options]="holdingSortOptions"
+                  placeholder="Sort order"
+                  [disabled]="reportRunning()"
+                />
+              </label>
             }
             <div class="full ud-form-actions">
               <button

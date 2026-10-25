@@ -2,7 +2,8 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { Holding } from '../models/asset.model';
+import { Holding, HoldingListOptions } from '../models/asset.model';
+import { holdingListHttpParams } from '../utils/holding-list-query.util';
 import { LeaderboardResponse, PagedListResponse } from '../models/report.model';
 import { PurseTransactionResponse } from '../models/purse.model';
 import { TradeTransaction } from '../models/trade.model';
@@ -51,10 +52,9 @@ export class ReportService {
 
   holdingsReport(
     userId: number,
-    page = 0,
-    size = 20,
+    options: HoldingListOptions = {},
   ): Observable<PagedListResponse<Holding>> {
-    const params = new HttpParams().set('page', page).set('size', size);
+    const params = holdingListHttpParams(options);
     return this.http.get<PagedListResponse<Holding>>(
       `${this.base}/users/${userId}/reports/holdings`,
       { params },

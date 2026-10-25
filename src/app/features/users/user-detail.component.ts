@@ -28,6 +28,8 @@ import {
   tradeSidePillClass,
   userStatusBadgeClass,
 } from '../../core/utils/semantic-tone.util';
+import { buildHoldingListOptions } from '../../core/utils/holding-list-query.util';
+import { holdingSortSelectOptions, holdingSortsFromPreset } from './holding-list.ui';
 
 type Tab = 'overview' | 'purse' | 'holdings' | 'trades' | 'reports';
 type UserReportKind = 'purse' | 'trades' | 'holdings';
@@ -41,6 +43,7 @@ interface UserReportOption {
 
 const USER_DETAIL_TABS: Tab[] = ['overview', 'purse', 'holdings', 'trades', 'reports'];
 const FORM_SUCCESS_DISMISS_MS = 5000;
+const HOLDINGS_FILTER_DEBOUNCE_MS = 400;
 
 const PURSE_TYPE_OPTIONS: PtSelectOption[] = [
   { value: 'CASH_IN', label: 'Cash in', hint: 'Credit this trader’s purse', tone: 'cash-in' },
@@ -108,6 +111,9 @@ export class UserDetailComponent implements OnInit, OnDestroy {
   holdingsTotalElements = signal(0);
   holdingsTotalPages = signal(0);
   readonly holdingsPageSize = 20;
+  holdingsAssetName = '';
+  holdingsSortPresetId = 'default';
+  readonly holdingSortOptions = holdingSortSelectOptions();
   trades = signal<TradeTransaction[]>([]);
   assets = signal<Asset[]>([]);
   assetsLoading = signal(false);
@@ -128,6 +134,8 @@ export class UserDetailComponent implements OnInit, OnDestroy {
 
   readonly reportPageSize = 20;
   readonly reportSelectOptions = REPORT_SELECT_OPTIONS;
+  reportHoldingsAssetName = '';
+  reportHoldingsSortPresetId = 'default';
 
   tradeAssetId = 0;
   tradeSide: 'BUY' | 'SELL' = 'BUY';
@@ -151,6 +159,7 @@ export class UserDetailComponent implements OnInit, OnDestroy {
 
   private purseSuccessDismissTimer: ReturnType<typeof setTimeout> | null = null;
   private tradeSuccessDismissTimer: ReturnType<typeof setTimeout> | null = null;
+  private holdingsFilterDebounceTimer: ReturnType<typeof setTimeout> | null = null;
 
   ngOnInit(): void {
     this.route.paramMap.subscribe((p) => {
@@ -166,6 +175,7 @@ export class UserDetailComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.clearPurseSuccessDismiss();
     this.clearTradeSuccessDismiss();
+    this.cancelHoldingsFilterDebounce();
   }
 
   private applyTabFromRoute(): void {
@@ -371,9 +381,35 @@ export class UserDetailComponent implements OnInit, OnDestroy {
     this.tradeFormSuccess.set(null);
   }
 
+  onHoldingsAssetNameInput(): void {
+    this.cancelHoldingsFilterDebounce();
+    this.holdingsFilterDebounceTimer = setTimeout(() => {
+      this.holdingsFilterDebounceTimer = null;
+      const id = this.userId();
+      if (id && this.tab() === 'holdings') {
+        this.loadHoldings(id, 0);
+      }
+    }, HOLDINGS_FILTER_DEBOUNCE_MS);
+  }
+
+  onHoldingsSortChange(): void {
+    const id = this.userId();
+    if (id && this.tab() === 'holdings' && !this.holdingsLoading()) {
+      this.loadHoldings(id, 0);
+    }
+  }
+
+  applyHoldingsFilters(): void {
+    const id = this.userId();
+    if (id) {
+      this.loadHoldings(id, 0);
+    }
+  }
+
   loadHoldings(id: number, page = 0): void {
+    this.cancelHoldingsFilterDebounce();
     this.holdingsLoading.set(true);
-    this.assetApi.listHoldings(id, { page, size: this.holdingsPageSize }).subscribe({
+    this.assetApi.listHoldings(id, this.holdingsListOptions(page)).subscribe({
       next: (res) => {
         this.holdings.set(res.content);
         this.holdingsPage.set(res.page);
@@ -545,7 +581,7 @@ export class UserDetailComponent implements OnInit, OnDestroy {
       return;
     }
 
-    this.reportApi.holdingsReport(id, page, size).subscribe({
+    this.reportApi.holdingsReport(id, this.reportHoldingsListOptions(page)).subscribe({
       next: (res) => {
         this.reportHoldings.set(res.content);
         this.applyReportPage(res, kind);
@@ -575,5 +611,26 @@ export class UserDetailComponent implements OnInit, OnDestroy {
     this.reportPage.set(0);
     this.reportTotalElements.set(0);
     this.reportTotalPages.set(0);
+  }
+
+  private holdingsListOptions(page: number) {
+    return buildHoldingListOptions(page, this.holdingsPageSize, {
+      assetNameContains: this.holdingsAssetName,
+      sorts: holdingSortsFromPreset(this.holdingsSortPresetId),
+    });
+  }
+
+  private reportHoldingsListOptions(page: number) {
+    return buildHoldingListOptions(page, this.reportPageSize, {
+      assetNameContains: this.reportHoldingsAssetName,
+      sorts: holdingSortsFromPreset(this.reportHoldingsSortPresetId),
+    });
+  }
+
+  private cancelHoldingsFilterDebounce(): void {
+    if (this.holdingsFilterDebounceTimer != null) {
+      clearTimeout(this.holdingsFilterDebounceTimer);
+      this.holdingsFilterDebounceTimer = null;
+    }
   }
 }
