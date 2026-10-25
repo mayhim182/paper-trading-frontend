@@ -1,3 +1,11 @@
+export interface PagedListResponse<T> {
+  content: T[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+}
+
 export interface LeaderboardEntry {
   userId: number;
   username: string;

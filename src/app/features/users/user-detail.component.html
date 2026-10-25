@@ -390,88 +390,273 @@
       @if (tab() === 'reports') {
         <section class="ud-panel ud-form-panel">
           <header class="ud-panel-head">
-            <h2>Generate reports</h2>
-            <p>Run purse and trade extracts for a date range (ISO timestamps).</p>
+            <h2>Generate report</h2>
+            <p>Choose a report, set the time range, then run only that report.</p>
           </header>
+          @if (reportError()) {
+            <p class="ud-inline-error">{{ reportError() }}</p>
+          }
           <div class="ud-form-grid">
-            <label class="ud-field">
-              <span class="ud-field-label">From (ISO)</span>
-              <input class="ud-input" [(ngModel)]="reportFrom" name="from" />
+            <label class="ud-field ud-field-wide">
+              <span class="ud-field-label">Report</span>
+              <app-pt-select
+                [(ngModel)]="reportKind"
+                name="reportKind"
+                [options]="reportSelectOptions"
+                placeholder="Choose a report"
+                [disabled]="reportRunning()"
+                (ngModelChange)="onReportKindChange()"
+              />
             </label>
             <label class="ud-field">
-              <span class="ud-field-label">To (ISO)</span>
-              <input class="ud-input" [(ngModel)]="reportTo" name="to" />
+              <span class="ud-field-label">From</span>
+              <app-pt-datetime
+                [(ngModel)]="reportFromLocal"
+                name="reportFromLocal"
+                placeholder="Start of range"
+                [disabled]="reportRunning()"
+              />
             </label>
+            <label class="ud-field">
+              <span class="ud-field-label">To</span>
+              <app-pt-datetime
+                [(ngModel)]="reportToLocal"
+                name="reportToLocal"
+                placeholder="End of range"
+                [disabled]="reportRunning()"
+              />
+            </label>
+            @if (reportKind === 'holdings') {
+              <p class="full ud-field-hint">
+                Holdings snapshot ignores the date range and reflects current positions.
+              </p>
+            }
             <div class="full ud-form-actions">
-              <button type="button" class="pt-btn pt-btn-primary" (click)="runReports()">Run reports</button>
+              <button
+                type="button"
+                class="pt-btn pt-btn-primary"
+                [disabled]="reportRunning()"
+                (click)="runSelectedReport()"
+              >
+                {{ reportRunning() ? 'Running…' : 'Run report' }}
+              </button>
             </div>
           </div>
         </section>
 
-        @if (reportPurse().length) {
-          <section class="ud-panel">
-            <header class="ud-panel-head">
-              <h2>Purse report</h2>
-              <p>{{ reportPurse().length }} entries in range</p>
-            </header>
-            <div class="pt-table-wrap ud-table-wrap">
-              <table class="pt-table ud-table">
-                <thead>
-                  <tr>
-                    <th>Type</th>
-                    <th class="num">Amount</th>
-                    <th>When</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (r of reportPurse(); track r.purseEntryId) {
-                    <tr>
-                      <td><span [class]="purseTypeClass(r.transactionType)">{{ r.transactionType }}</span></td>
-                      <td class="num">₹{{ formatMoney(r.amount) }}</td>
-                      <td class="ud-muted">{{ r.updatedAt | date: 'medium' }}</td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-          </section>
-        }
-
-        @if (reportTrades().length) {
-          <section class="ud-panel">
-            <header class="ud-panel-head">
-              <h2>Trade report</h2>
-              <p>{{ reportTrades().length }} trades in range</p>
-            </header>
-            <div class="pt-table-wrap ud-table-wrap">
-              <table class="pt-table ud-table">
-                <thead>
-                  <tr>
-                    <th>Side</th>
-                    <th>Asset</th>
-                    <th class="num">Amount (₹)</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (r of reportTrades(); track r.transactionId) {
-                    <tr>
-                      <td><span [class]="tradeSideClass(r.transactionType)">{{ r.transactionType }}</span></td>
-                      <td>{{ r.assetName }}</td>
-                      <td class="num">₹{{ formatMoney(r.transactionAmount) }}</td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-          </section>
-        }
-
-        @if (!reportPurse().length && !reportTrades().length) {
+        @if (!reportExecuted()) {
           <section class="ud-panel ud-panel-muted">
             <div class="ud-empty">
               <p class="ud-empty-title">No report data yet</p>
-              <p class="pt-hint">Choose a date range and run reports to see results here.</p>
+              <p class="pt-hint">Select a report, adjust the time range if needed, and run it.</p>
             </div>
+          </section>
+        }
+
+        @if (reportExecuted() === 'purse') {
+          <section class="ud-panel">
+            <header class="ud-panel-head">
+              <h2>Purse ledger</h2>
+              <p>
+                {{ reportTotalElements() }} entries in range
+                @if (reportTotalPages() > 1) {
+                  · Page {{ reportPage() + 1 }} of {{ reportTotalPages() }}
+                }
+              </p>
+            </header>
+            @if (reportTotalElements() > 0) {
+              <div class="pt-table-wrap ud-table-wrap" [class.ud-table-wrap--loading]="reportRunning()">
+                <table class="pt-table ud-table">
+                  <thead>
+                    <tr>
+                      <th>Type</th>
+                      <th class="num">Amount</th>
+                      <th>When</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (r of reportPurse(); track r.purseEntryId) {
+                      <tr>
+                        <td><span [class]="purseTypeClass(r.transactionType)">{{ r.transactionType }}</span></td>
+                        <td class="num">₹{{ formatMoney(r.amount) }}</td>
+                        <td class="ud-muted">{{ r.updatedAt | date: 'medium' }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+              @if (reportTotalPages() > 1) {
+                <footer class="ud-report-footer">
+                  <p class="ud-report-footer-meta">
+                    Showing {{ reportPurse().length }} of {{ reportTotalElements() }} · {{ reportPageSize }} per page
+                  </p>
+                  <div class="ud-report-pager">
+                    <button
+                      type="button"
+                      class="pt-btn pt-btn-secondary"
+                      [disabled]="reportRunning() || reportPage() === 0"
+                      (click)="loadReportPage(reportPage() - 1)"
+                    >
+                      Previous
+                    </button>
+                    <span class="ud-report-pager-label">{{ reportPage() + 1 }} / {{ reportTotalPages() }}</span>
+                    <button
+                      type="button"
+                      class="pt-btn pt-btn-secondary"
+                      [disabled]="reportRunning() || reportPage() >= reportTotalPages() - 1"
+                      (click)="loadReportPage(reportPage() + 1)"
+                    >
+                      Next
+                    </button>
+                  </div>
+                </footer>
+              }
+            } @else if (!reportRunning()) {
+              <div class="ud-empty">
+                <p class="ud-empty-title">No purse entries</p>
+                <p class="pt-hint">Nothing matched this date range.</p>
+              </div>
+            }
+          </section>
+        }
+
+        @if (reportExecuted() === 'trades') {
+          <section class="ud-panel">
+            <header class="ud-panel-head">
+              <h2>Trade transactions</h2>
+              <p>
+                {{ reportTotalElements() }} trades in range
+                @if (reportTotalPages() > 1) {
+                  · Page {{ reportPage() + 1 }} of {{ reportTotalPages() }}
+                }
+              </p>
+            </header>
+            @if (reportTotalElements() > 0) {
+              <div class="pt-table-wrap ud-table-wrap" [class.ud-table-wrap--loading]="reportRunning()">
+                <table class="pt-table ud-table">
+                  <thead>
+                    <tr>
+                      <th>Side</th>
+                      <th>Asset</th>
+                      <th class="num">Total (₹)</th>
+                      <th>When</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (r of reportTrades(); track r.transactionId) {
+                      <tr>
+                        <td><span [class]="tradeSideClass(r.transactionType)">{{ r.transactionType }}</span></td>
+                        <td>{{ r.assetName }}</td>
+                        <td class="num">₹{{ formatMoney(r.transactionAmount) }}</td>
+                        <td class="ud-muted">{{ r.timestamp | date: 'medium' }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+              @if (reportTotalPages() > 1) {
+                <footer class="ud-report-footer">
+                  <p class="ud-report-footer-meta">
+                    Showing {{ reportTrades().length }} of {{ reportTotalElements() }} · {{ reportPageSize }} per page
+                  </p>
+                  <div class="ud-report-pager">
+                    <button
+                      type="button"
+                      class="pt-btn pt-btn-secondary"
+                      [disabled]="reportRunning() || reportPage() === 0"
+                      (click)="loadReportPage(reportPage() - 1)"
+                    >
+                      Previous
+                    </button>
+                    <span class="ud-report-pager-label">{{ reportPage() + 1 }} / {{ reportTotalPages() }}</span>
+                    <button
+                      type="button"
+                      class="pt-btn pt-btn-secondary"
+                      [disabled]="reportRunning() || reportPage() >= reportTotalPages() - 1"
+                      (click)="loadReportPage(reportPage() + 1)"
+                    >
+                      Next
+                    </button>
+                  </div>
+                </footer>
+              }
+            } @else if (!reportRunning()) {
+              <div class="ud-empty">
+                <p class="ud-empty-title">No trades</p>
+                <p class="pt-hint">Nothing matched this date range.</p>
+              </div>
+            }
+          </section>
+        }
+
+        @if (reportExecuted() === 'holdings') {
+          <section class="ud-panel">
+            <header class="ud-panel-head">
+              <h2>Holdings snapshot</h2>
+              <p>
+                {{ reportTotalElements() }} open positions
+                @if (reportTotalPages() > 1) {
+                  · Page {{ reportPage() + 1 }} of {{ reportTotalPages() }}
+                }
+              </p>
+            </header>
+            @if (reportTotalElements() > 0) {
+              <div class="pt-table-wrap ud-table-wrap" [class.ud-table-wrap--loading]="reportRunning()">
+                <table class="pt-table ud-table">
+                  <thead>
+                    <tr>
+                      <th>Asset</th>
+                      <th class="num">Quantity</th>
+                      <th class="num">Cost basis (₹)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (h of reportHoldings(); track h.assetId) {
+                      <tr>
+                        <td>
+                          <span class="ud-asset-name">{{ h.assetName }}</span>
+                          <span class="ud-muted">#{{ h.assetId }}</span>
+                        </td>
+                        <td class="num">{{ h.quantity }}</td>
+                        <td class="num">₹{{ formatMoney(h.purchaseAmount) }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+              @if (reportTotalPages() > 1) {
+                <footer class="ud-report-footer">
+                  <p class="ud-report-footer-meta">
+                    Showing {{ reportHoldings().length }} of {{ reportTotalElements() }} ·
+                    {{ reportPageSize }} per page
+                  </p>
+                  <div class="ud-report-pager">
+                    <button
+                      type="button"
+                      class="pt-btn pt-btn-secondary"
+                      [disabled]="reportRunning() || reportPage() === 0"
+                      (click)="loadReportPage(reportPage() - 1)"
+                    >
+                      Previous
+                    </button>
+                    <span class="ud-report-pager-label">{{ reportPage() + 1 }} / {{ reportTotalPages() }}</span>
+                    <button
+                      type="button"
+                      class="pt-btn pt-btn-secondary"
+                      [disabled]="reportRunning() || reportPage() >= reportTotalPages() - 1"
+                      (click)="loadReportPage(reportPage() + 1)"
+                    >
+                      Next
+                    </button>
+                  </div>
+                </footer>
+              }
+            } @else if (!reportRunning()) {
+              <div class="ud-empty">
+                <p class="ud-empty-title">No holdings</p>
+                <p class="pt-hint">This trader has no open positions.</p>
+              </div>
+            }
           </section>
         }
       }

@@ -16,9 +16,23 @@ import { ReportService } from '../../core/services/report.service';
 import { TradeService } from '../../core/services/trade.service';
 import { UserService } from '../../core/services/user.service';
 import { Holding } from '../../core/models/asset.model';
+import { PtDatetimeComponent } from '../../core/components/pt-datetime.component';
 import { PtSelectComponent, PtSelectOption } from '../../core/components/pt-select.component';
+import {
+  datetimeLocalToIsoInstant,
+  nowDatetimeLocal,
+  startOfTodayDatetimeLocal,
+} from '../../core/utils/datetime-local.util';
 
 type Tab = 'overview' | 'purse' | 'holdings' | 'trades' | 'reports';
+type UserReportKind = 'purse' | 'trades' | 'holdings';
+
+interface UserReportOption {
+  id: UserReportKind;
+  title: string;
+  description: string;
+  needsDateRange: boolean;
+}
 
 const USER_DETAIL_TABS: Tab[] = ['overview', 'purse', 'holdings', 'trades', 'reports'];
 const FORM_SUCCESS_DISMISS_MS = 5000;
@@ -33,10 +47,37 @@ const TRADE_SIDE_OPTIONS: PtSelectOption[] = [
   { value: 'SELL', label: 'Sell', hint: 'Reduce holdings', tone: 'sell' },
 ];
 
+const USER_REPORT_OPTIONS: UserReportOption[] = [
+  {
+    id: 'purse',
+    title: 'Purse ledger',
+    description: 'Cash-in and cash-out entries for a date range.',
+    needsDateRange: true,
+  },
+  {
+    id: 'trades',
+    title: 'Trade transactions',
+    description: 'Buy and sell executions for a date range.',
+    needsDateRange: true,
+  },
+  {
+    id: 'holdings',
+    title: 'Holdings snapshot',
+    description: 'Current open positions and cost basis (as of now).',
+    needsDateRange: false,
+  },
+];
+
+const REPORT_SELECT_OPTIONS: PtSelectOption[] = USER_REPORT_OPTIONS.map((o) => ({
+  value: o.id,
+  label: o.title,
+  hint: o.description,
+}));
+
 @Component({
   selector: 'app-user-detail',
   standalone: true,
-  imports: [RouterLink, FormsModule, DatePipe, PtSelectComponent],
+  imports: [RouterLink, FormsModule, DatePipe, PtSelectComponent, PtDatetimeComponent],
   templateUrl: './user-detail.component.html',
   styleUrl: './user-detail.component.scss',
 })
@@ -62,10 +103,21 @@ export class UserDetailComponent implements OnInit, OnDestroy {
   assetsLoading = signal(false);
   assetsLoadError = signal<string | null>(null);
 
-  reportFrom = '2020-01-01T00:00:00Z';
-  reportTo = new Date().toISOString();
+  reportFromLocal = startOfTodayDatetimeLocal();
+  reportToLocal = nowDatetimeLocal();
+  reportKind: UserReportKind = 'purse';
+  reportExecuted = signal<UserReportKind | null>(null);
+  reportRunning = signal(false);
+  reportError = signal<string | null>(null);
   reportPurse = signal<PurseTransactionResponse[]>([]);
   reportTrades = signal<TradeTransaction[]>([]);
+  reportHoldings = signal<Holding[]>([]);
+  reportPage = signal(0);
+  reportTotalElements = signal(0);
+  reportTotalPages = signal(0);
+
+  readonly reportPageSize = 20;
+  readonly reportSelectOptions = REPORT_SELECT_OPTIONS;
 
   tradeAssetId = 0;
   tradeSide: 'BUY' | 'SELL' = 'BUY';
@@ -125,6 +177,10 @@ export class UserDetailComponent implements OnInit, OnDestroy {
     if (t !== 'trades') {
       this.clearTradeSuccessDismiss();
       this.tradeFormError.set(null);
+    }
+    if (t !== 'reports') {
+      this.reportKind = 'purse';
+      this.resetReportRunState();
     }
     const id = this.userId();
     if (!id) return;
@@ -370,15 +426,127 @@ export class UserDetailComponent implements OnInit, OnDestroy {
       });
   }
 
-  runReports(): void {
+  onReportKindChange(): void {
+    this.resetReportRunState();
+  }
+
+  runSelectedReport(): void {
+    const kind = this.reportKind;
+    if (!this.userId()) {
+      return;
+    }
+
+    if (kind !== 'holdings') {
+      const fromIso = datetimeLocalToIsoInstant(this.reportFromLocal);
+      const toIso = datetimeLocalToIsoInstant(this.reportToLocal);
+      if (!fromIso || !toIso) {
+        this.reportError.set('Enter valid start and end dates.');
+        return;
+      }
+      if (new Date(fromIso).getTime() > new Date(toIso).getTime()) {
+        this.reportError.set('Start must be before end.');
+        return;
+      }
+    }
+
+    this.reportError.set(null);
+    this.reportExecuted.set(null);
+    this.reportPurse.set([]);
+    this.reportTrades.set([]);
+    this.reportHoldings.set([]);
+    this.reportPage.set(0);
+    this.reportTotalElements.set(0);
+    this.reportTotalPages.set(0);
+    this.fetchReport(0, kind);
+  }
+
+  loadReportPage(page: number): void {
+    const kind = this.reportExecuted();
+    if (!kind || page < 0 || page >= this.reportTotalPages()) {
+      return;
+    }
+    this.fetchReport(page, kind);
+  }
+
+  private fetchReport(page: number, kind: UserReportKind): void {
     const id = this.userId();
-    if (!id) return;
-    this.reportApi.purseReport(id, this.reportFrom, this.reportTo).subscribe({
-      next: (rows) => this.reportPurse.set(rows),
+    if (!id) {
+      return;
+    }
+
+    this.reportRunning.set(true);
+    this.reportError.set(null);
+
+    const fail = (err: { error?: { message?: string } }) => {
+      this.reportRunning.set(false);
+      this.reportError.set(err.error?.message ?? 'Report failed.');
+    };
+
+    const size = this.reportPageSize;
+
+    if (kind === 'purse') {
+      const fromIso = datetimeLocalToIsoInstant(this.reportFromLocal);
+      const toIso = datetimeLocalToIsoInstant(this.reportToLocal);
+      if (!fromIso || !toIso) {
+        this.reportRunning.set(false);
+        return;
+      }
+      this.reportApi.purseReport(id, fromIso, toIso, page, size).subscribe({
+        next: (res) => {
+          this.reportPurse.set(res.content);
+          this.applyReportPage(res, kind);
+        },
+        error: fail,
+      });
+      return;
+    }
+
+    if (kind === 'trades') {
+      const fromIso = datetimeLocalToIsoInstant(this.reportFromLocal);
+      const toIso = datetimeLocalToIsoInstant(this.reportToLocal);
+      if (!fromIso || !toIso) {
+        this.reportRunning.set(false);
+        return;
+      }
+      this.reportApi.transactionReport(id, fromIso, toIso, page, size).subscribe({
+        next: (res) => {
+          this.reportTrades.set(res.content);
+          this.applyReportPage(res, kind);
+        },
+        error: fail,
+      });
+      return;
+    }
+
+    this.reportApi.holdingsReport(id, page, size).subscribe({
+      next: (res) => {
+        this.reportHoldings.set(res.content);
+        this.applyReportPage(res, kind);
+      },
+      error: fail,
     });
-    this.reportApi.transactionReport(id, this.reportFrom, this.reportTo).subscribe({
-      next: (rows) => this.reportTrades.set(rows),
-    });
-    this.loadHoldings(id);
+  }
+
+  private applyReportPage(
+    res: { page: number; totalElements: number; totalPages: number },
+    kind: UserReportKind,
+  ): void {
+    this.reportPage.set(res.page);
+    this.reportTotalElements.set(res.totalElements);
+    this.reportTotalPages.set(res.totalPages);
+    this.reportExecuted.set(kind);
+    this.reportRunning.set(false);
+  }
+
+  private resetReportRunState(): void {
+    this.reportExecuted.set(null);
+    this.reportRunning.set(false);
+    this.reportError.set(null);
+    this.reportPurse.set([]);
+    this.reportTrades.set([]);
+    this.reportHoldings.set([]);
+    this.reportPage.set(0);
+    this.reportTotalElements.set(0);
+    this.reportTotalPages.set(0);
   }
 }
