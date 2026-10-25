@@ -28,11 +28,11 @@
                 <span [class]="importStatusClass(job.status)">{{ job.status }}</span>
                 <span class="file-name">{{ job.fileName }}</span>
                 <span class="meta">{{ job.createdAt | date: 'medium' }}</span>
-                @if ((job.summary?.totalRows ?? 0) > 0) {
+                @if (job.summary.totalRows > 0) {
                   <span class="meta">
-                    {{ job.summary?.successRows ?? 0 }}/{{ job.summary?.totalRows ?? 0 }} ok
-                    @if ((job.summary?.failedRows ?? 0) > 0) {
-                      · {{ job.summary?.failedRows }} failed
+                    {{ job.summary.successRows }}/{{ job.summary.totalRows }} ok
+                    @if (job.summary.failedRows > 0) {
+                      · {{ job.summary.failedRows }} failed
                     }
                   </span>
                 }
@@ -113,7 +113,7 @@
               <div class="progress-bar" [style.width.%]="pct"></div>
             </div>
             <p class="progress-label">
-              {{ result.progress?.processedRows ?? 0 }} / {{ result.progress?.totalRows ?? 0 }} rows processed
+              {{ result.progress.processedRows }} / {{ result.progress.totalRows }} rows processed
             </p>
           }
 
@@ -121,15 +121,15 @@
             <p class="pt-error">{{ result.fatalError }}</p>
           }
 
-          @if ((result.summary?.totalRows ?? 0) > 0) {
+          @if (result.summary.totalRows > 0) {
             <p class="summary-line">
-              <strong>{{ result.summary?.successRows ?? 0 }}</strong> succeeded ·
-              <strong>{{ result.summary?.failedRows ?? 0 }}</strong> failed ·
-              {{ result.summary?.totalRows ?? 0 }} total
+              <strong>{{ result.summary.successRows }}</strong> succeeded ·
+              <strong>{{ result.summary.failedRows }}</strong> failed ·
+              {{ result.summary.totalRows }} total
             </p>
           }
 
-          @if (result.rows?.length) {
+          @if (result.rows.length) {
             <div class="pt-table-wrap">
               <table class="pt-table">
                 <thead>
