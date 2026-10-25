@@ -22,14 +22,15 @@ Open `http://localhost:4200/`. Dev server proxies `/api` → `http://localhost:8
 | Users (paginated) | `/users` |
 | New user | `/users/new` |
 | User hub (overview, purse, holdings, trades, reports) | `/users/:userId` |
-| Purse (catalog, bulk import, history) | `/purse` |
-| Trades (catalog, bulk import, history) | `/trades` |
-| Assets catalog + bulk import | `/assets` |
+| Purse import | `/purse/import` |
+| Purse import history | `/purse/imports` |
+| Trades + bulk import | `/trades` |
+| Assets sync + catalog | `/assets` |
 | Leaderboard | `/leaderboard` |
 
 Sidebar layout; shared design tokens in `src/styles.scss`. API calls use `/api` proxy to the Spring backend.
 
-Sample CSV for import: `public/samples/purse-import-sample.csv` (also in backend `samples/`).
+Sample purse templates: `public/samples/purse-import-sample.csv` and `purse-import-sample.xlsx` (also under backend `samples/`). Regenerate Excel with `npm run generate:samples`.
 
 ## End-to-end test (local)
 
@@ -55,7 +56,7 @@ Sample CSV for import: `public/samples/purse-import-sample.csv` (also in backend
 
 4. Sign in at `http://localhost:4200/login`.
 
-5. **Purse import:** CSV rows reference traders by `username`. Create test users in Postgres (host port **5433**), reusing the admin password hash:
+5. **Purse import:** Upload **CSV, XLS, or XLSX**; rows reference traders by `username`. Create test users in Postgres (host port **5433**), reusing the admin password hash:
 
    ```bash
    podman exec -it paper-trade-postgres psql -U papertrade -d papertrade

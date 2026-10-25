@@ -1,0 +1,39 @@
+<div class="pt-page">
+  <header class="pt-page-header">
+    <div>
+      <h1>Cash upload history</h1>
+      <p class="pt-lead">
+        Previous bulk deposit and withdrawal files you uploaded. Open a new upload from
+        <a routerLink="/purse/import">Bulk cash adjustments</a>.
+      </p>
+    </div>
+    <a routerLink="/purse/import" class="pt-btn pt-btn-primary">New upload</a>
+  </header>
+
+  <section class="pt-card">
+    @if (loading()) {
+      <p class="pt-hint">Loading…</p>
+    } @else {
+      <table class="pt-table">
+        <thead>
+          <tr>
+            <th>Processing</th>
+            <th>File name</th>
+            <th>Submitted</th>
+            <th>Finished</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (job of imports(); track job.importId) {
+            <tr>
+              <td>{{ formatJobStatus(job.status) }}</td>
+              <td>{{ job.fileName }}</td>
+              <td>{{ job.createdAt | date: 'short' }}</td>
+              <td>{{ job.finishedAt ? (job.finishedAt | date: 'short') : '—' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </section>
+</div>

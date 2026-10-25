@@ -1,20 +1,22 @@
-import { DatePipe } from '@angular/common';
 import { Component, inject, OnDestroy, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { PurseImportResponse } from '../../core/models/purse.model';
 import { PurseService } from '../../core/services/purse.service';
 import {
-  isTerminalPurseImportStatus,
-  purseImportProgressPercent,
-  purseImportRowStatusClass,
-  purseImportStatusClass,
-} from './purse-import.ui';
+  IMPORT_FILE_ACCEPT,
+  importFileValidationError,
+} from '../../core/utils/import-file.util';
+import { messageFromHttpError } from '../../core/utils/http-error.util';
+import {
+  formatImportJobStatus,
+  formatImportRowStatus,
+} from '../../core/utils/import-labels.util';
 
 @Component({
   selector: 'app-purse-import',
   standalone: true,
-  imports: [DatePipe, RouterLink],
+  imports: [RouterLink],
   templateUrl: './purse-import.component.html',
   styleUrl: './purse-import.component.scss',
 })
@@ -24,31 +26,40 @@ export class PurseImportComponent implements OnDestroy {
 
   readonly importFinished = output<string>();
 
+  readonly importFileAccept = IMPORT_FILE_ACCEPT;
+  readonly formatJobStatus = formatImportJobStatus;
+  readonly formatRowStatus = formatImportRowStatus;
+
   selectedFile = signal<File | null>(null);
   uploading = signal(false);
   polling = signal(false);
   errorMessage = signal<string | null>(null);
   importResult = signal<PurseImportResponse | null>(null);
 
-  readonly progressPercent = purseImportProgressPercent;
-  readonly importStatusClass = purseImportStatusClass;
-  readonly rowStatusClass = purseImportRowStatusClass;
-
-  ngOnDestroy(): void {
-    this.stopPolling();
-  }
-
   onFileChange(event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0] ?? null;
+    if (!file) {
+      this.selectedFile.set(null);
+      this.errorMessage.set(null);
+      return;
+    }
+    const validationError = importFileValidationError(file);
+    if (validationError) {
+      this.selectedFile.set(null);
+      this.errorMessage.set(validationError);
+      input.value = '';
+      return;
+    }
     this.selectedFile.set(file);
     this.errorMessage.set(null);
   }
 
   upload(): void {
     const file = this.selectedFile();
-    if (!file) {
-      this.errorMessage.set('Choose a CSV file first.');
+    const validationError = importFileValidationError(file);
+    if (validationError) {
+      this.errorMessage.set(validationError);
       return;
     }
 
@@ -57,7 +68,7 @@ export class PurseImportComponent implements OnDestroy {
     this.errorMessage.set(null);
     this.importResult.set(null);
 
-    this.purse.submitImport(file).subscribe({
+    this.purse.submitImport(file!).subscribe({
       next: (accepted) => {
         this.uploading.set(false);
         this.importResult.set(accepted);
@@ -65,9 +76,31 @@ export class PurseImportComponent implements OnDestroy {
       },
       error: (err) => {
         this.uploading.set(false);
-        this.errorMessage.set(err.error?.message ?? 'Upload failed.');
+        this.errorMessage.set(
+          messageFromHttpError(
+            err,
+            'We could not upload the file. Sign in again or contact support if this continues.',
+          ),
+        );
       },
     });
+  }
+
+  progressPercent(result: PurseImportResponse): number | null {
+    const total = result.progress?.totalRows ?? 0;
+    const processed = result.progress?.processedRows ?? 0;
+    if (total <= 0) {
+      return null;
+    }
+    return Math.min(100, Math.round((processed / total) * 100));
+  }
+
+  isTerminal(status: string): boolean {
+    return status === 'COMPLETED' || status === 'PARTIAL' || status === 'FAILED';
+  }
+
+  ngOnDestroy(): void {
+    this.stopPolling();
   }
 
   private startPolling(importId: string): void {
@@ -75,7 +108,7 @@ export class PurseImportComponent implements OnDestroy {
     this.pollSub = this.purse.pollImport(importId).subscribe({
       next: (response) => {
         this.importResult.set(response);
-        if (isTerminalPurseImportStatus(response.status)) {
+        if (this.isTerminal(response.status)) {
           this.polling.set(false);
           this.stopPolling();
           this.importFinished.emit(response.importId);
@@ -83,7 +116,7 @@ export class PurseImportComponent implements OnDestroy {
       },
       error: () => {
         this.polling.set(false);
-        this.errorMessage.set('Could not load import status.');
+        this.errorMessage.set('We could not refresh the processing status. Try reloading the page.');
         this.stopPolling();
       },
     });
