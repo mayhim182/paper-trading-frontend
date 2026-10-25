@@ -50,6 +50,24 @@ export class ReportService {
     );
   }
 
+  realisedPnlReport(
+    userId: number,
+    from: string,
+    to: string,
+    page = 0,
+    size = 20,
+  ): Observable<PagedListResponse<TradeTransaction>> {
+    const params = new HttpParams()
+      .set('from', from)
+      .set('to', to)
+      .set('page', page)
+      .set('size', size);
+    return this.http.get<PagedListResponse<TradeTransaction>>(
+      `${this.base}/users/${userId}/reports/realised-pnl`,
+      { params },
+    );
+  }
+
   holdingsReport(
     userId: number,
     options: HoldingListOptions = {},

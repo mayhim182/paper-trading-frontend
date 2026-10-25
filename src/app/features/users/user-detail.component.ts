@@ -33,7 +33,7 @@ import { realisedPnlClass, realisedPnlLabel } from '../../core/utils/realised-pn
 import { holdingSortSelectOptions, holdingSortsFromPreset } from './holding-list.ui';
 
 type Tab = 'overview' | 'purse' | 'holdings' | 'trades' | 'reports';
-type UserReportKind = 'purse' | 'trades' | 'holdings';
+type UserReportKind = 'purse' | 'trades' | 'realisedPnl' | 'holdings';
 
 interface UserReportOption {
   id: UserReportKind;
@@ -67,6 +67,12 @@ const USER_REPORT_OPTIONS: UserReportOption[] = [
     id: 'trades',
     title: 'Trade transactions',
     description: 'Buy and sell executions for a date range.',
+    needsDateRange: true,
+  },
+  {
+    id: 'realisedPnl',
+    title: 'Realised P&L',
+    description: 'Sell executions with realised profit or loss in a date range.',
     needsDateRange: true,
   },
   {
@@ -129,6 +135,7 @@ export class UserDetailComponent implements OnInit, OnDestroy {
   reportError = signal<string | null>(null);
   reportPurse = signal<PurseTransactionResponse[]>([]);
   reportTrades = signal<TradeTransaction[]>([]);
+  reportRealisedPnl = signal<TradeTransaction[]>([]);
   reportHoldings = signal<Holding[]>([]);
   reportPage = signal(0);
   reportTotalElements = signal(0);
@@ -532,6 +539,7 @@ export class UserDetailComponent implements OnInit, OnDestroy {
     this.reportExecuted.set(null);
     this.reportPurse.set([]);
     this.reportTrades.set([]);
+    this.reportRealisedPnl.set([]);
     this.reportHoldings.set([]);
     this.reportPage.set(0);
     this.reportTotalElements.set(0);
@@ -598,6 +606,23 @@ export class UserDetailComponent implements OnInit, OnDestroy {
       return;
     }
 
+    if (kind === 'realisedPnl') {
+      const fromIso = datetimeLocalToIsoInstant(this.reportFromLocal);
+      const toIso = datetimeLocalToIsoInstant(this.reportToLocal);
+      if (!fromIso || !toIso) {
+        this.reportRunning.set(false);
+        return;
+      }
+      this.reportApi.realisedPnlReport(id, fromIso, toIso, page, size).subscribe({
+        next: (res) => {
+          this.reportRealisedPnl.set(res.content);
+          this.applyReportPage(res, kind);
+        },
+        error: fail,
+      });
+      return;
+    }
+
     this.reportApi.holdingsReport(id, this.reportHoldingsListOptions(page)).subscribe({
       next: (res) => {
         this.reportHoldings.set(res.content);
@@ -624,6 +649,7 @@ export class UserDetailComponent implements OnInit, OnDestroy {
     this.reportError.set(null);
     this.reportPurse.set([]);
     this.reportTrades.set([]);
+    this.reportRealisedPnl.set([]);
     this.reportHoldings.set([]);
     this.reportPage.set(0);
     this.reportTotalElements.set(0);

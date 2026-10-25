@@ -645,6 +645,78 @@
           </section>
         }
 
+        @if (reportExecuted() === 'realisedPnl') {
+          <section class="ud-panel">
+            <header class="ud-panel-head">
+              <h2>Realised P&amp;L</h2>
+              <p>
+                {{ reportTotalElements() }} sell{{ reportTotalElements() === 1 ? '' : 's' }} in range · Page
+                {{ reportPage() + 1 }} of {{ reportTotalPages() || 1 }}
+              </p>
+            </header>
+            @if (reportTotalElements() > 0) {
+              <div class="pt-table-wrap ud-table-wrap" [class.ud-table-wrap--loading]="reportRunning()">
+                <table class="pt-table ud-table">
+                  <thead>
+                    <tr>
+                      <th>Asset</th>
+                      <th class="num">Qty</th>
+                      <th class="num">Proceeds (₹)</th>
+                      <th class="num">Realised P&amp;L (₹)</th>
+                      <th>When</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (r of reportRealisedPnl(); track r.transactionId) {
+                      <tr>
+                        <td>{{ r.assetName }}</td>
+                        <td class="num">{{ r.quantity }}</td>
+                        <td class="num">₹{{ formatMoney(r.transactionAmount) }}</td>
+                        <td class="num">
+                          <span [class]="realisedPnlClass(r.realisedPnl, r.transactionType)">
+                            {{ realisedPnlLabel(r.realisedPnl, r.transactionType) }}
+                          </span>
+                        </td>
+                        <td class="ud-muted">{{ r.timestamp | date: 'medium' }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+              <footer class="ud-report-footer">
+                <p class="ud-report-footer-meta">
+                  Showing {{ reportRealisedPnl().length }} of {{ reportTotalElements() }} ·
+                  {{ reportPageSize }} per page
+                </p>
+                <div class="ud-report-pager">
+                  <button
+                    type="button"
+                    class="pt-btn pt-btn-secondary"
+                    [disabled]="reportRunning() || reportPage() === 0"
+                    (click)="loadReportPage(reportPage() - 1)"
+                  >
+                    Previous
+                  </button>
+                  <span class="ud-report-pager-label">{{ reportPage() + 1 }} / {{ reportTotalPages() || 1 }}</span>
+                  <button
+                    type="button"
+                    class="pt-btn pt-btn-secondary"
+                    [disabled]="reportRunning() || reportPage() >= (reportTotalPages() || 1) - 1"
+                    (click)="loadReportPage(reportPage() + 1)"
+                  >
+                    Next
+                  </button>
+                </div>
+              </footer>
+            } @else if (!reportRunning()) {
+              <div class="ud-empty">
+                <p class="ud-empty-title">No realised P&amp;L</p>
+                <p class="pt-hint">No sell executions with realised P&amp;L in this date range.</p>
+              </div>
+            }
+          </section>
+        }
+
         @if (reportExecuted() === 'trades') {
           <section class="ud-panel">
             <header class="ud-panel-head">
