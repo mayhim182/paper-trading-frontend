@@ -6,14 +6,19 @@ export interface PagedListResponse<T> {
   totalPages: number;
 }
 
+export type LeaderboardMetric = 'realisedProfit' | 'investedAmount';
+
 export interface LeaderboardEntry {
+  rank: number;
   userId: number;
   username: string;
-  currentPurseBalance: string;
-  totalInvested: string;
+  value: string | number;
 }
 
 export interface LeaderboardResponse {
+  metric: LeaderboardMetric;
+  from: string;
+  to: string;
   content: LeaderboardEntry[];
   page: number;
   size: number;

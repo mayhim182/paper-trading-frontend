@@ -1,165 +1,236 @@
 <div class="leaderboard-page pt-page pt-page--fill">
   <div class="pt-page__pin">
-  <header class="leaderboard-hero">
-    <div class="leaderboard-hero-top">
-      <div class="leaderboard-hero-copy">
-        <p class="leaderboard-eyebrow">Performance rankings</p>
-        <h1>Leaderboard</h1>
-        <p class="leaderboard-lead">
-          Traders ranked by current purse balance. Open a profile to explore purse, holdings, and trades.
-        </p>
+    <header class="leaderboard-hero">
+      <div class="leaderboard-hero-aura" aria-hidden="true"></div>
+      <div class="leaderboard-hero-top">
+        <div class="leaderboard-hero-copy">
+          <p class="leaderboard-eyebrow">Performance rankings</p>
+          <h1>Leaderboard</h1>
+          <p class="leaderboard-lead">
+            Compare traders by realised P&amp;L or capital deployed over any window you choose.
+          </p>
+        </div>
+        <div class="leaderboard-hero-mark" aria-hidden="true">
+          <span class="leaderboard-hero-mark-icon">★</span>
+          <span class="leaderboard-hero-mark-label">Live standings</span>
+        </div>
       </div>
-      <span class="leaderboard-hero-badge" aria-hidden="true">★</span>
-    </div>
 
-    @if (!loading() && entries().length) {
-      <dl class="leaderboard-stat-strip">
-        <div class="stat-tile">
-          <dt>Ranked</dt>
-          <dd>{{ totalElements() || entries().length }}</dd>
-        </div>
-        <div class="stat-tile">
-          <dt>Leader</dt>
-          <dd class="stat-leader">{{ entries()[0].username }}</dd>
-        </div>
-        <div class="stat-tile">
-          <dt>Top purse</dt>
-          <dd>{{ formatMoney(entries()[0].currentPurseBalance) }}</dd>
-        </div>
-        <div class="stat-tile">
-          <dt>Shown</dt>
-          <dd>{{ entries().length }}</dd>
-        </div>
-      </dl>
-    }
-  </header>
+      @if (activeFromIso() && activeToIso()) {
+        <dl class="leaderboard-stat-strip leaderboard-stat-strip--summary">
+          <div class="stat-tile stat-tile-count">
+            <dt>Ranked traders</dt>
+            <dd>{{ loading() ? '…' : totalElements() }}</dd>
+            <dd class="stat-footnote">In selected period</dd>
+          </div>
+          <div class="stat-tile">
+            <dt>Metric</dt>
+            <dd class="stat-leader">{{ metricMeta().title }}</dd>
+          </div>
+          <div class="stat-tile">
+            <dt>Page</dt>
+            <dd>{{ loading() ? '…' : (totalPages() ? page() + 1 : 0) + ' / ' + (totalPages() || 1) }}</dd>
+          </div>
+        </dl>
+      }
+    </header>
   </div>
 
   <div class="pt-page__scroll">
-  @if (!loading() && entries().length >= 3) {
-    <div class="leaderboard-podium" aria-label="Top three traders">
-      <article class="podium-card podium-second">
-        <span class="podium-rank">2</span>
-        <p class="podium-name">{{ entries()[1].username }}</p>
-        <p class="podium-balance">{{ formatMoney(entries()[1].currentPurseBalance) }}</p>
-        <a class="podium-link" [routerLink]="['/users', entries()[1].userId]">View</a>
-      </article>
-      <article class="podium-card podium-first">
-        <span class="podium-rank">1</span>
-        <p class="podium-name">{{ entries()[0].username }}</p>
-        <p class="podium-balance">{{ formatMoney(entries()[0].currentPurseBalance) }}</p>
-        <a class="podium-link" [routerLink]="['/users', entries()[0].userId]">View</a>
-      </article>
-      <article class="podium-card podium-third">
-        <span class="podium-rank">3</span>
-        <p class="podium-name">{{ entries()[2].username }}</p>
-        <p class="podium-balance">{{ formatMoney(entries()[2].currentPurseBalance) }}</p>
-        <a class="podium-link" [routerLink]="['/users', entries()[2].userId]">View</a>
-      </article>
-    </div>
-  }
-
-  <section class="pt-card leaderboard-catalog-card catalog-card--scroll">
-    <div class="leaderboard-catalog-head list-toolbar-sticky catalog-card__pin">
-      <div>
-        <h2 class="leaderboard-catalog-title">Full standings</h2>
-        <p class="leaderboard-catalog-hint">Paginated standings</p>
-      </div>
-    </div>
-
-    <div class="catalog-card__body">
-    <div class="catalog-toolbar list-toolbar-sticky catalog-toolbar--sort-info">
-      <p class="catalog-sort-info">
-        <span class="sort-icon" aria-hidden="true">⇅</span>
-        <span>Sorted by purse balance · {{ fixedSortLabel }}</span>
-      </p>
-    </div>
-    @if (errorMessage()) {
-      <div class="leaderboard-state-banner leaderboard-state-error">{{ errorMessage() }}</div>
-    }
-
-    @if (loading()) {
-      <div class="leaderboard-state-banner leaderboard-state-loading">
-        <span class="leaderboard-spinner" aria-hidden="true"></span>
-        Loading rankings…
-      </div>
-    } @else {
-      @if (!entries().length) {
-        <div class="leaderboard-empty">
-          <p class="leaderboard-empty-title">No rankings yet</p>
-          <p class="pt-hint">Leaderboard fills in once traders have purse balances.</p>
-        </div>
-      } @else {
-      <div class="pt-table-wrap leaderboard-table-wrap">
-        <table class="pt-table leaderboard-table">
-          <thead>
-            <tr>
-              <th>Rank</th>
-              <th>Trader</th>
-              <th class="num">Purse (₹)</th>
-              <th class="num">Invested (₹)</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (e of entries(); track e.userId; let i = $index) {
-              <tr [class]="rowClass(i)">
-                <td>
-                  @if (i < 3) {
-                    <span class="rank-badge" [class]="rankBadgeClass(i)">{{ i + 1 }}</span>
-                  } @else {
-                    <span class="rank-plain">{{ i + 1 }}</span>
-                  }
-                </td>
-                <td>
-                  <div class="user-identity">
-                    <span class="user-avatar" [class]="avatarTone(e.userId)" aria-hidden="true">
-                      {{ initials(e.username) }}
-                    </span>
-                    <div class="user-identity-text">
-                      <a class="leaderboard-username" [routerLink]="['/users', e.userId]">{{ e.username }}</a>
-                      <span class="user-id-muted">#{{ e.userId }}</span>
-                    </div>
-                  </div>
-                </td>
-                <td class="num balance-cell">{{ formatMoney(e.currentPurseBalance) }}</td>
-                <td class="num">{{ formatMoney(e.totalInvested) }}</td>
-                <td class="leaderboard-row-actions">
-                  <a class="leaderboard-open-btn" [routerLink]="['/users', e.userId]">Open</a>
-                </td>
-              </tr>
+    @if (!loading() && heroTopThree().length) {
+      <section class="leaderboard-spotlight" aria-label="Top performers">
+        <header class="leaderboard-spotlight-head">
+          <h2>Spotlight</h2>
+          <p>Top performers for {{ metricMeta().title | lowercase }}</p>
+        </header>
+        <div class="leaderboard-spotlight-grid">
+          @for (entry of spotlightPodiumSlots(); track entry?.userId ?? $index) {
+            @if (entry) {
+              <article
+                class="spotlight-card"
+                [class.spotlight-rank-1]="entry.rank === 1"
+                [class.spotlight-rank-2]="entry.rank === 2"
+                [class.spotlight-rank-3]="entry.rank === 3"
+              >
+                <span class="spotlight-rank-badge">#{{ entry.rank }}</span>
+                <span class="user-avatar spotlight-avatar" [class]="avatarTone(entry.userId)" aria-hidden="true">
+                  {{ initials(entry.username) }}
+                </span>
+                <p class="spotlight-name">{{ entry.username }}</p>
+                <p class="spotlight-value">
+                  <span [class]="metricValueClass(entry.value, metricMeta())">
+                    {{ formatMetricValue(entry.value, metricMeta()) }}
+                  </span>
+                </p>
+                <a class="spotlight-link" [routerLink]="['/users', entry.userId]">View profile</a>
+              </article>
             }
-          </tbody>
-        </table>
-      </div>
-      }
-
-      <footer class="leaderboard-catalog-footer">
-        <p class="leaderboard-footer-meta">
-          Page {{ page() + 1 }} of {{ totalPages() || 1 }} · {{ totalElements() }} traders ranked
-        </p>
-        <div class="leaderboard-pager">
-          <button
-            type="button"
-            class="pt-btn pt-btn-secondary"
-            [disabled]="loading() || page() === 0"
-            (click)="load(page() - 1)"
-          >
-            Previous
-          </button>
-          <span class="leaderboard-pager-label">{{ page() + 1 }} / {{ totalPages() || 1 }}</span>
-          <button
-            type="button"
-            class="pt-btn pt-btn-secondary"
-            [disabled]="loading() || page() >= (totalPages() || 1) - 1"
-            (click)="load(page() + 1)"
-          >
-            Next
-          </button>
+          }
         </div>
-      </footer>
+      </section>
     }
-    </div>
-  </section>
+
+    <section class="pt-card leaderboard-catalog-card">
+      <header class="leaderboard-catalog-head catalog-card__pin">
+        <div class="leaderboard-catalog-head-copy">
+          <h2 class="leaderboard-catalog-title">Rankings</h2>
+          <p class="leaderboard-catalog-hint">Refine metric and dates, then apply to refresh the table.</p>
+        </div>
+        @if (!loading() && totalElements() > 0) {
+          <span class="leaderboard-live-pill">{{ totalElements() }} traders</span>
+        }
+      </header>
+
+      <div class="catalog-card__body">
+        <div class="leaderboard-filters-shell">
+          @if (errorMessage()) {
+            <p class="leaderboard-inline-error" role="alert">{{ errorMessage() }}</p>
+          }
+          <div class="leaderboard-form-grid">
+            <label class="leaderboard-field leaderboard-field-metric">
+              <span class="leaderboard-field-label">Ranking metric</span>
+              <app-pt-select
+                [(ngModel)]="metric"
+                name="leaderboardMetric"
+                [options]="metricSelectOptions"
+                placeholder="Choose metric"
+                [disabled]="loading()"
+              />
+            </label>
+            <label class="leaderboard-field">
+              <span class="leaderboard-field-label">From</span>
+              <app-pt-datetime
+                [(ngModel)]="fromLocal"
+                name="leaderboardFrom"
+                placeholder="Start of range"
+                [disabled]="loading()"
+              />
+            </label>
+            <label class="leaderboard-field">
+              <span class="leaderboard-field-label">To</span>
+              <app-pt-datetime
+                [(ngModel)]="toLocal"
+                name="leaderboardTo"
+                placeholder="End of range"
+                [disabled]="loading()"
+              />
+            </label>
+            <div class="leaderboard-form-actions">
+              <button
+                type="button"
+                class="pt-btn pt-btn-primary leaderboard-apply-btn"
+                [disabled]="loading()"
+                (click)="applyAndLoad()"
+              >
+                {{ loading() ? 'Loading…' : 'Apply filters' }}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        @if (activeFromIso() && activeToIso()) {
+          <div class="leaderboard-results-meta">
+            <div class="leaderboard-meta-chips">
+              <span class="leaderboard-chip leaderboard-chip-metric">{{ metricMeta().title }}</span>
+              <span class="leaderboard-chip leaderboard-chip-range">{{ formatActiveRange() }}</span>
+            </div>
+            <p class="leaderboard-results-meta-secondary">{{ metricMeta().sortLabel }}</p>
+            <aside class="leaderboard-tiebreaker" aria-label="Tie-breaker rules">
+              <p class="leaderboard-tiebreaker-lead">{{ tieBreakerLead() }}</p>
+              <ol class="leaderboard-tiebreaker-steps">
+                @for (step of tieBreakerSteps(); track step) {
+                  <li>{{ step }}</li>
+                }
+              </ol>
+            </aside>
+          </div>
+        }
+
+        @if (loading()) {
+          <div class="leaderboard-state-banner leaderboard-state-loading">
+            <span class="leaderboard-spinner" aria-hidden="true"></span>
+            Loading rankings…
+          </div>
+        } @else if (!entries().length) {
+          <div class="leaderboard-empty">
+            <p class="leaderboard-empty-icon" aria-hidden="true">◎</p>
+            <p class="leaderboard-empty-title">No rankings yet</p>
+            <p class="pt-hint">{{ metricMeta().emptyHint }}</p>
+          </div>
+        } @else {
+          <div class="leaderboard-table-shell">
+            <div class="pt-table-wrap leaderboard-table-wrap" [class.is-loading]="loading()">
+              <table class="pt-table leaderboard-table">
+                <thead>
+                  <tr>
+                    <th class="col-rank">Rank</th>
+                    <th>Trader</th>
+                    <th class="num col-value">{{ metricMeta().valueColumnLabel }}</th>
+                    <th class="col-actions"></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (e of entries(); track e.userId) {
+                    <tr [class]="rowClass(e.rank)">
+                      <td class="col-rank">
+                        @if (e.rank <= 3) {
+                          <span class="rank-badge" [class]="rankBadgeClass(e.rank)">{{ e.rank }}</span>
+                        } @else {
+                          <span class="rank-plain">{{ e.rank }}</span>
+                        }
+                      </td>
+                      <td>
+                        <div class="user-identity">
+                          <span class="user-avatar" [class]="avatarTone(e.userId)" aria-hidden="true">
+                            {{ initials(e.username) }}
+                          </span>
+                          <div class="user-identity-text">
+                            <a class="leaderboard-username" [routerLink]="['/users', e.userId]">{{ e.username }}</a>
+                            <span class="user-id-muted">#{{ e.userId }}</span>
+                          </div>
+                        </div>
+                      </td>
+                      <td class="num col-value">
+                        <span class="leaderboard-metric-value" [class]="metricValueClass(e.value, metricMeta())">
+                          {{ formatMetricValue(e.value, metricMeta()) }}
+                        </span>
+                      </td>
+                      <td class="leaderboard-row-actions col-actions">
+                        <a class="leaderboard-open-btn" [routerLink]="['/users', e.userId]">Profile</a>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <footer class="leaderboard-catalog-footer">
+            <p class="leaderboard-footer-meta">
+              Page {{ page() + 1 }} of {{ totalPages() || 1 }} · {{ totalElements() }} traders ranked
+            </p>
+            <div class="leaderboard-pager">
+              <button
+                type="button"
+                class="pt-btn pt-btn-secondary"
+                [disabled]="loading() || page() === 0"
+                (click)="load(page() - 1)"
+              >
+                Previous
+              </button>
+              <span class="leaderboard-pager-label">{{ page() + 1 }} / {{ totalPages() || 1 }}</span>
+              <button
+                type="button"
+                class="pt-btn pt-btn-secondary"
+                [disabled]="loading() || page() >= (totalPages() || 1) - 1"
+                (click)="load(page() + 1)"
+              >
+                Next
+              </button>
+            </div>
+          </footer>
+        }
+      </div>
+    </section>
   </div>
 </div>

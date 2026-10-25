@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { Holding, HoldingListOptions } from '../models/asset.model';
 import { holdingListHttpParams } from '../utils/holding-list-query.util';
-import { LeaderboardResponse, PagedListResponse } from '../models/report.model';
+import { LeaderboardMetric, LeaderboardResponse, PagedListResponse } from '../models/report.model';
 import { PurseTransactionResponse } from '../models/purse.model';
 import { TradeTransaction } from '../models/trade.model';
 
@@ -79,8 +79,19 @@ export class ReportService {
     );
   }
 
-  leaderboard(page = 0, size = 20): Observable<LeaderboardResponse> {
-    const params = new HttpParams().set('page', page).set('size', size);
+  leaderboard(
+    metric: LeaderboardMetric,
+    from: string,
+    to: string,
+    page = 0,
+    size = 20,
+  ): Observable<LeaderboardResponse> {
+    const params = new HttpParams()
+      .set('metric', metric)
+      .set('from', from)
+      .set('to', to)
+      .set('page', page)
+      .set('size', size);
     return this.http.get<LeaderboardResponse>(`${this.base}/reports/leaderboard`, { params });
   }
 }
