@@ -6,7 +6,7 @@
         <p class="users-eyebrow">Account directory</p>
         <h1>Users</h1>
         <p class="users-lead">
-          Onboard traders, then open a profile for purse, holdings, trades, and reports.
+          Onboard traders, then view a profile for purse, holdings, trades, and reports.
         </p>
       </div>
       <a routerLink="/users/new" class="pt-btn pt-btn-primary users-cta">+ New user</a>
@@ -92,7 +92,7 @@
                   <span [class]="statusClass(u.status)">{{ u.status ?? '—' }}</span>
                 </td>
                 <td class="users-row-actions">
-                  <a class="users-open-btn" [routerLink]="['/users', u.userId]">Open</a>
+                  <a class="users-profile-btn" [routerLink]="['/users', u.userId]">View profile</a>
                 </td>
               </tr>
             }

@@ -1,286 +1,447 @@
-<div class="pt-page pt-page--fill">
+<div class="user-detail-page pt-page pt-page--fill">
   @if (user(); as u) {
     <div class="pt-page__pin">
-    <header class="pt-page-header">
-      <div>
-        <p class="back"><a routerLink="/users">← Users</a></p>
-        <h1>{{ u.firstName }} {{ u.lastName }}</h1>
-        <p class="pt-lead">{{ '@' + u.username }} · ID {{ u.userId }} · {{ u.status }}</p>
-      </div>
-      <button
-        type="button"
-        class="pt-btn pt-btn-secondary"
-        [disabled]="statusPatch()"
-        (click)="toggleInactive()"
-      >
-        {{ u.status === 'active' ? 'Mark inactive' : 'Mark active' }}
-      </button>
-    </header>
+      <header class="ud-hero">
+        <p class="ud-back">
+          <a routerLink="/users">← Back to users</a>
+        </p>
 
-    <nav class="pt-tabs">
-      <button type="button" class="pt-tab" [class.active]="tab() === 'overview'" (click)="setTab('overview')">
-        Overview
-      </button>
-      <button type="button" class="pt-tab" [class.active]="tab() === 'purse'" (click)="setTab('purse')">
-        Purse
-      </button>
-      <button type="button" class="pt-tab" [class.active]="tab() === 'holdings'" (click)="setTab('holdings')">
-        Holdings
-      </button>
-      <button type="button" class="pt-tab" [class.active]="tab() === 'trades'" (click)="setTab('trades')">
-        Trades
-      </button>
-      <button type="button" class="pt-tab" [class.active]="tab() === 'reports'" (click)="setTab('reports')">
-        Reports
-      </button>
-    </nav>
-    </div>
-
-    <div class="pt-page__scroll">
-    @if (errorMessage()) {
-      <p class="pt-error">{{ errorMessage() }}</p>
-    }
-
-    @if (tab() === 'overview') {
-      <section class="pt-card pt-form-grid">
-        <div><span class="label">Email</span>{{ u.email ?? '—' }}</div>
-        <div><span class="label">Phone</span>{{ u.phoneNumber ?? '—' }}</div>
-        <div><span class="label">DOB</span>{{ u.dob }}</div>
-        <div><span class="label">Onboarded</span>{{ u.createdAt | date: 'medium' }}</div>
-      </section>
-    }
-
-    @if (tab() === 'purse') {
-      @if (purseSummary(); as s) {
-        <section class="pt-card purse-summary-card">
-          <div class="pt-stat-grid">
-            <div class="pt-stat">
-              <span class="label">Balance</span>
-              <strong>{{ s.currentBalance }}</strong>
-            </div>
-            <div class="pt-stat">
-              <span class="label">Entries</span>
-              <strong>{{ s.transactionCount }}</strong>
+        <div class="ud-hero-top">
+          <div class="ud-identity">
+            <span class="user-avatar ud-hero-avatar" [class]="avatarTone(u.userId)" aria-hidden="true">
+              {{ initials(u) }}
+            </span>
+            <div class="ud-hero-copy">
+              <p class="ud-eyebrow">Trader profile</p>
+              <h1>{{ u.firstName }} {{ u.lastName }}</h1>
+              <div class="ud-meta">
+                <span class="username-pill">{{ '@' + u.username }}</span>
+                <span [class]="statusClass(u.status)">{{ u.status }}</span>
+                <span [class]="roleClass(u.role)">{{ u.role }}</span>
+                <span class="ud-id">ID {{ u.userId }}</span>
+              </div>
             </div>
           </div>
-        </section>
-      }
 
-      <section class="pt-card purse-tx-form pt-form-grid">
-        <h3>Record purse transaction</h3>
-        <p class="purse-tx-hint full">
-          Post a single cash-in or cash-out for this trader — no CSV import required.
-        </p>
-        @if (u.status !== 'active') {
-          <p class="pt-error full">User must be active to post purse transactions.</p>
-        }
-        @if (purseFormSuccess()) {
-          <p class="purse-tx-success full" role="status">{{ purseFormSuccess() }}</p>
-        }
-        @if (purseFormError()) {
-          <p class="pt-error full">{{ purseFormError() }}</p>
-        }
-        <label>
-          Type
-          <select [(ngModel)]="purseTxType" name="purseType" [disabled]="u.status !== 'active' || purseSubmitting()">
-            <option value="CASH_IN">Cash in</option>
-            <option value="CASH_OUT">Cash out</option>
-          </select>
-        </label>
-        <label>
-          Amount (₹)
-          <input
-            [(ngModel)]="purseAmount"
-            name="purseAmount"
-            type="text"
-            inputmode="decimal"
-            autocomplete="off"
-            placeholder="e.g. 1000.00"
-            [disabled]="u.status !== 'active' || purseSubmitting()"
-          />
-        </label>
-        <label class="full">
-          Comment (optional)
-          <input
-            [(ngModel)]="purseComment"
-            name="purseComment"
-            type="text"
-            maxlength="500"
-            placeholder="Reason or reference"
-            [disabled]="u.status !== 'active' || purseSubmitting()"
-          />
-        </label>
-        <div class="full">
           <button
             type="button"
-            class="pt-btn pt-btn-primary"
-            [disabled]="u.status !== 'active' || purseSubmitting()"
-            (click)="submitPurseTransaction()"
+            class="pt-btn pt-btn-secondary ud-status-btn"
+            [disabled]="statusPatch()"
+            (click)="toggleInactive()"
           >
-            {{ purseSubmitting() ? 'Posting…' : 'Post transaction' }}
+            {{ statusPatch() ? 'Updating…' : u.status === 'active' ? 'Mark inactive' : 'Mark active' }}
           </button>
         </div>
-      </section>
 
-      <section class="pt-card">
-        <h3>Ledger history</h3>
-        @if (purseTx().length) {
-          <div class="pt-table-wrap">
-            <table class="pt-table">
-              <thead>
-                <tr>
-                  <th>Type</th>
-                  <th>Amount</th>
-                  <th>Balance</th>
-                  <th>Comment</th>
-                  <th>When</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (tx of purseTx(); track tx.purseEntryId) {
-                  <tr>
-                    <td>{{ tx.transactionType }}</td>
-                    <td>{{ tx.amount }}</td>
-                    <td>{{ tx.balance }}</td>
-                    <td>{{ tx.comment ?? '—' }}</td>
-                    <td>{{ tx.updatedAt | date: 'short' }}</td>
-                  </tr>
-                }
-              </tbody>
-            </table>
+        <dl class="ud-stat-strip">
+          <div class="stat-tile">
+            <dt>Purse balance</dt>
+            <dd>
+              @if (purseSummary(); as s) {
+                ₹{{ formatMoney(s.currentBalance) }}
+              } @else {
+                —
+              }
+            </dd>
           </div>
-        } @else {
-          <p class="pt-hint">No purse entries yet. Post a cash-in to open the ledger.</p>
-        }
-      </section>
-    }
+          <div class="stat-tile">
+            <dt>Ledger entries</dt>
+            <dd>{{ purseSummary()?.transactionCount ?? '—' }}</dd>
+          </div>
+          <div class="stat-tile">
+            <dt>Holdings</dt>
+            <dd>{{ holdings().length }}</dd>
+          </div>
+          <div class="stat-tile">
+            <dt>Trades</dt>
+            <dd>{{ trades().length }}</dd>
+          </div>
+        </dl>
+      </header>
 
-    @if (tab() === 'holdings') {
-      <section class="pt-card">
-        @if (holdings().length) {
-          <table class="pt-table">
-            <thead>
-              <tr>
-                <th>Asset</th>
-                <th>Qty</th>
-                <th>Cost basis</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (h of holdings(); track h.assetId) {
-                <tr>
-                  <td>{{ h.assetName }} (#{{ h.assetId }})</td>
-                  <td>{{ h.quantity }}</td>
-                  <td>{{ h.purchaseAmount }}</td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        } @else {
-          <p class="pt-hint">No holdings yet.</p>
-        }
-      </section>
-    }
+      <nav class="ud-tabs" aria-label="Profile sections">
+        <button type="button" class="ud-tab" [class.active]="tab() === 'overview'" (click)="setTab('overview')">
+          Overview
+        </button>
+        <button type="button" class="ud-tab" [class.active]="tab() === 'purse'" (click)="setTab('purse')">
+          Purse
+        </button>
+        <button type="button" class="ud-tab" [class.active]="tab() === 'holdings'" (click)="setTab('holdings')">
+          Holdings
+        </button>
+        <button type="button" class="ud-tab" [class.active]="tab() === 'trades'" (click)="setTab('trades')">
+          Trades
+        </button>
+        <button type="button" class="ud-tab" [class.active]="tab() === 'reports'" (click)="setTab('reports')">
+          Reports
+        </button>
+      </nav>
+    </div>
 
-    @if (tab() === 'trades') {
-      <section class="pt-card trade-form pt-form-grid">
-        <h3>Record trade</h3>
-        <label>
-          Asset
-          <select [(ngModel)]="tradeAssetId" name="asset">
-            <option [ngValue]="0" disabled>Select asset</option>
-            @for (a of assets(); track a.assetId) {
-              <option [ngValue]="a.assetId">
-                {{ a.assetIdentifierSymbol }} — {{ a.assetName }}
-              </option>
-            }
-          </select>
-        </label>
-        <label>
-          Side
-          <select [(ngModel)]="tradeSide" name="side">
-            <option value="BUY">BUY</option>
-            <option value="SELL">SELL</option>
-          </select>
-        </label>
-        <label>Quantity <input [(ngModel)]="tradeQty" name="qty" /></label>
-        <label>Amount <input [(ngModel)]="tradeAmount" name="amt" /></label>
-        <div class="full">
-          <button type="button" class="pt-btn pt-btn-primary" [disabled]="tradeSubmitting()" (click)="submitTrade()">
-            Submit trade
-          </button>
-        </div>
-      </section>
-      <section class="pt-card">
-        <h3>History</h3>
-        <table class="pt-table">
-          <thead>
-            <tr>
-              <th>Side</th>
-              <th>Asset</th>
-              <th>Qty</th>
-              <th>Amount</th>
-              <th>Time</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (t of trades(); track t.transactionId) {
-              <tr>
-                <td>{{ t.transactionType }}</td>
-                <td>{{ t.assetName }}</td>
-                <td>{{ t.quantity }}</td>
-                <td>{{ t.transactionAmount }}</td>
-                <td>{{ t.timestamp | date: 'short' }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </section>
-    }
+    <div class="pt-page__scroll ud-scroll">
+      @if (errorMessage()) {
+        <div class="ud-banner ud-banner-error">{{ errorMessage() }}</div>
+      }
 
-    @if (tab() === 'reports') {
-      <section class="pt-card pt-form-grid">
-        <label>From (ISO) <input [(ngModel)]="reportFrom" name="from" /></label>
-        <label>To (ISO) <input [(ngModel)]="reportTo" name="to" /></label>
-        <div class="full">
-          <button type="button" class="pt-btn pt-btn-primary" (click)="runReports()">Run reports</button>
-        </div>
-      </section>
-      @if (reportPurse().length) {
-        <section class="pt-card">
-          <h3>Purse report</h3>
-          <table class="pt-table">
-            <tbody>
-              @for (r of reportPurse(); track r.purseEntryId) {
-                <tr>
-                  <td>{{ r.transactionType }}</td>
-                  <td>{{ r.amount }}</td>
-                  <td>{{ r.updatedAt | date: 'short' }}</td>
-                </tr>
-              }
-            </tbody>
-          </table>
+      @if (tab() === 'overview') {
+        <section class="ud-panel">
+          <header class="ud-panel-head">
+            <h2>Account details</h2>
+            <p>Contact information and onboarding metadata for this trader.</p>
+          </header>
+          <dl class="ud-detail-grid">
+            <div class="ud-detail-tile">
+              <dt>Email</dt>
+              <dd>{{ u.email ?? '—' }}</dd>
+            </div>
+            <div class="ud-detail-tile">
+              <dt>Phone</dt>
+              <dd>{{ u.phoneNumber ?? '—' }}</dd>
+            </div>
+            <div class="ud-detail-tile">
+              <dt>Date of birth</dt>
+              <dd>{{ u.dob }}</dd>
+            </div>
+            <div class="ud-detail-tile">
+              <dt>Onboarded</dt>
+              <dd>{{ u.createdAt | date: 'medium' }}</dd>
+            </div>
+            <div class="ud-detail-tile">
+              <dt>Username</dt>
+              <dd>{{ u.username }}</dd>
+            </div>
+            <div class="ud-detail-tile">
+              <dt>Account status</dt>
+              <dd><span [class]="statusClass(u.status)">{{ u.status }}</span></dd>
+            </div>
+          </dl>
         </section>
       }
-      @if (reportTrades().length) {
-        <section class="pt-card">
-          <h3>Trade report</h3>
-          <table class="pt-table">
-            <tbody>
-              @for (r of reportTrades(); track r.transactionId) {
-                <tr>
-                  <td>{{ r.transactionType }}</td>
-                  <td>{{ r.assetName }}</td>
-                  <td>{{ r.transactionAmount }}</td>
-                </tr>
-              }
-            </tbody>
-          </table>
+
+      @if (tab() === 'purse') {
+        @if (purseSummary(); as s) {
+          <section class="ud-panel ud-panel-compact">
+            <dl class="ud-mini-stat-strip">
+              <div class="stat-tile">
+                <dt>Current balance</dt>
+                <dd>₹{{ formatMoney(s.currentBalance) }}</dd>
+              </div>
+              <div class="stat-tile">
+                <dt>Ledger entries</dt>
+                <dd>{{ s.transactionCount }}</dd>
+              </div>
+            </dl>
+          </section>
+        }
+
+        <section class="ud-panel ud-form-panel">
+          <header class="ud-panel-head">
+            <h2>Record purse transaction</h2>
+            <p>Post a single cash-in or cash-out — no CSV import required.</p>
+          </header>
+          @if (u.status !== 'active') {
+            <p class="ud-inline-error">User must be active to post purse transactions.</p>
+          }
+          @if (purseFormSuccess()) {
+            <p class="ud-inline-success" role="status">{{ purseFormSuccess() }}</p>
+          }
+          @if (purseFormError()) {
+            <p class="ud-inline-error">{{ purseFormError() }}</p>
+          }
+          <div class="ud-form-grid">
+            <label>
+              Type
+              <select
+                [(ngModel)]="purseTxType"
+                name="purseType"
+                [disabled]="u.status !== 'active' || purseSubmitting()"
+              >
+                <option value="CASH_IN">Cash in</option>
+                <option value="CASH_OUT">Cash out</option>
+              </select>
+            </label>
+            <label>
+              Amount (₹)
+              <input
+                [(ngModel)]="purseAmount"
+                name="purseAmount"
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+                placeholder="e.g. 1000.00"
+                [disabled]="u.status !== 'active' || purseSubmitting()"
+              />
+            </label>
+            <label class="full">
+              Comment (optional)
+              <input
+                [(ngModel)]="purseComment"
+                name="purseComment"
+                type="text"
+                maxlength="500"
+                placeholder="Reason or reference"
+                [disabled]="u.status !== 'active' || purseSubmitting()"
+              />
+            </label>
+            <div class="full ud-form-actions">
+              <button
+                type="button"
+                class="pt-btn pt-btn-primary"
+                [disabled]="u.status !== 'active' || purseSubmitting()"
+                (click)="submitPurseTransaction()"
+              >
+                {{ purseSubmitting() ? 'Posting…' : 'Post transaction' }}
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section class="ud-panel">
+          <header class="ud-panel-head">
+            <h2>Ledger history</h2>
+            <p>Cash movements posted to this trader’s purse.</p>
+          </header>
+          @if (purseTx().length) {
+            <div class="pt-table-wrap ud-table-wrap">
+              <table class="pt-table ud-table">
+                <thead>
+                  <tr>
+                    <th>Type</th>
+                    <th class="num">Amount</th>
+                    <th class="num">Balance</th>
+                    <th>Comment</th>
+                    <th>When</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (tx of purseTx(); track tx.purseEntryId) {
+                    <tr>
+                      <td><span [class]="purseTypeClass(tx.transactionType)">{{ tx.transactionType }}</span></td>
+                      <td class="num">₹{{ formatMoney(tx.amount) }}</td>
+                      <td class="num">₹{{ formatMoney(tx.balance) }}</td>
+                      <td class="ud-muted">{{ tx.comment ?? '—' }}</td>
+                      <td class="ud-muted">{{ tx.updatedAt | date: 'medium' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else {
+            <div class="ud-empty">
+              <p class="ud-empty-title">No purse entries yet</p>
+              <p class="pt-hint">Post a cash-in to open the ledger for this trader.</p>
+            </div>
+          }
         </section>
       }
-    }
+
+      @if (tab() === 'holdings') {
+        <section class="ud-panel">
+          <header class="ud-panel-head">
+            <h2>Portfolio holdings</h2>
+            <p>Open positions and cost basis for this account.</p>
+          </header>
+          @if (holdings().length) {
+            <div class="pt-table-wrap ud-table-wrap">
+              <table class="pt-table ud-table">
+                <thead>
+                  <tr>
+                    <th>Asset</th>
+                    <th class="num">Quantity</th>
+                    <th class="num">Cost basis (₹)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (h of holdings(); track h.assetId) {
+                    <tr>
+                      <td>
+                        <span class="ud-asset-name">{{ h.assetName }}</span>
+                        <span class="ud-muted">#{{ h.assetId }}</span>
+                      </td>
+                      <td class="num">{{ h.quantity }}</td>
+                      <td class="num">₹{{ formatMoney(h.purchaseAmount) }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else {
+            <div class="ud-empty">
+              <p class="ud-empty-title">No holdings yet</p>
+              <p class="pt-hint">Execute a buy trade to build this portfolio.</p>
+            </div>
+          }
+        </section>
+      }
+
+      @if (tab() === 'trades') {
+        <section class="ud-panel ud-form-panel">
+          <header class="ud-panel-head">
+            <h2>Record trade</h2>
+            <p>Submit a buy or sell against an asset in the catalog.</p>
+          </header>
+          <div class="ud-form-grid">
+            <label>
+              Asset
+              <select [(ngModel)]="tradeAssetId" name="asset">
+                <option [ngValue]="0" disabled>Select asset</option>
+                @for (a of assets(); track a.assetId) {
+                  <option [ngValue]="a.assetId">
+                    {{ a.assetIdentifierSymbol }} — {{ a.assetName }}
+                  </option>
+                }
+              </select>
+            </label>
+            <label>
+              Side
+              <select [(ngModel)]="tradeSide" name="side">
+                <option value="BUY">Buy</option>
+                <option value="SELL">Sell</option>
+              </select>
+            </label>
+            <label>Quantity <input [(ngModel)]="tradeQty" name="qty" /></label>
+            <label>Amount (₹) <input [(ngModel)]="tradeAmount" name="amt" /></label>
+            <div class="full ud-form-actions">
+              <button
+                type="button"
+                class="pt-btn pt-btn-primary"
+                [disabled]="tradeSubmitting()"
+                (click)="submitTrade()"
+              >
+                {{ tradeSubmitting() ? 'Submitting…' : 'Submit trade' }}
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section class="ud-panel">
+          <header class="ud-panel-head">
+            <h2>Trade history</h2>
+            <p>Recent executions for this trader.</p>
+          </header>
+          @if (trades().length) {
+            <div class="pt-table-wrap ud-table-wrap">
+              <table class="pt-table ud-table">
+                <thead>
+                  <tr>
+                    <th>Side</th>
+                    <th>Asset</th>
+                    <th class="num">Qty</th>
+                    <th class="num">Amount (₹)</th>
+                    <th>Time</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (t of trades(); track t.transactionId) {
+                    <tr>
+                      <td><span [class]="tradeSideClass(t.transactionType)">{{ t.transactionType }}</span></td>
+                      <td>{{ t.assetName }}</td>
+                      <td class="num">{{ t.quantity }}</td>
+                      <td class="num">₹{{ formatMoney(t.transactionAmount) }}</td>
+                      <td class="ud-muted">{{ t.timestamp | date: 'medium' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else {
+            <div class="ud-empty">
+              <p class="ud-empty-title">No trades yet</p>
+              <p class="pt-hint">Use the form above to record the first trade.</p>
+            </div>
+          }
+        </section>
+      }
+
+      @if (tab() === 'reports') {
+        <section class="ud-panel ud-form-panel">
+          <header class="ud-panel-head">
+            <h2>Generate reports</h2>
+            <p>Run purse and trade extracts for a date range (ISO timestamps).</p>
+          </header>
+          <div class="ud-form-grid">
+            <label>From <input [(ngModel)]="reportFrom" name="from" /></label>
+            <label>To <input [(ngModel)]="reportTo" name="to" /></label>
+            <div class="full ud-form-actions">
+              <button type="button" class="pt-btn pt-btn-primary" (click)="runReports()">Run reports</button>
+            </div>
+          </div>
+        </section>
+
+        @if (reportPurse().length) {
+          <section class="ud-panel">
+            <header class="ud-panel-head">
+              <h2>Purse report</h2>
+              <p>{{ reportPurse().length }} entries in range</p>
+            </header>
+            <div class="pt-table-wrap ud-table-wrap">
+              <table class="pt-table ud-table">
+                <thead>
+                  <tr>
+                    <th>Type</th>
+                    <th class="num">Amount</th>
+                    <th>When</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (r of reportPurse(); track r.purseEntryId) {
+                    <tr>
+                      <td><span [class]="purseTypeClass(r.transactionType)">{{ r.transactionType }}</span></td>
+                      <td class="num">₹{{ formatMoney(r.amount) }}</td>
+                      <td class="ud-muted">{{ r.updatedAt | date: 'medium' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+        }
+
+        @if (reportTrades().length) {
+          <section class="ud-panel">
+            <header class="ud-panel-head">
+              <h2>Trade report</h2>
+              <p>{{ reportTrades().length }} trades in range</p>
+            </header>
+            <div class="pt-table-wrap ud-table-wrap">
+              <table class="pt-table ud-table">
+                <thead>
+                  <tr>
+                    <th>Side</th>
+                    <th>Asset</th>
+                    <th class="num">Amount (₹)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (r of reportTrades(); track r.transactionId) {
+                    <tr>
+                      <td><span [class]="tradeSideClass(r.transactionType)">{{ r.transactionType }}</span></td>
+                      <td>{{ r.assetName }}</td>
+                      <td class="num">₹{{ formatMoney(r.transactionAmount) }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+        }
+
+        @if (!reportPurse().length && !reportTrades().length) {
+          <section class="ud-panel ud-panel-muted">
+            <div class="ud-empty">
+              <p class="ud-empty-title">No report data yet</p>
+              <p class="pt-hint">Choose a date range and run reports to see results here.</p>
+            </div>
+          </section>
+        }
+      }
     </div>
   } @else if (loading()) {
-    <p class="pt-hint">Loading user…</p>
+    <div class="ud-loading">
+      <span class="ud-spinner" aria-hidden="true"></span>
+      Loading profile…
+    </div>
+  } @else if (errorMessage()) {
+    <div class="ud-banner ud-banner-error">{{ errorMessage() }}</div>
   }
 </div>

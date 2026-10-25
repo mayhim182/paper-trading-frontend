@@ -9,7 +9,7 @@ import {
   PurseTransactionType,
 } from '../../core/models/purse.model';
 import { TradeTransaction } from '../../core/models/trade.model';
-import { UserDetail } from '../../core/models/user.model';
+import { UserDetail, UserRole } from '../../core/models/user.model';
 import { AssetService } from '../../core/services/asset.service';
 import { PurseService } from '../../core/services/purse.service';
 import { ReportService } from '../../core/services/report.service';
@@ -117,12 +117,51 @@ export class UserDetailComponent implements OnInit, OnDestroy {
         this.user.set(u);
         this.loading.set(false);
         this.loadPurse(id);
+        this.loadHoldings(id);
+        this.loadTrades(id);
       },
       error: () => {
         this.loading.set(false);
         this.errorMessage.set('User not found.');
       },
     });
+  }
+
+  statusClass(status: string | null): string {
+    if (status === 'active') return 'pt-badge pt-badge-active';
+    if (status === 'archived') return 'pt-badge pt-badge-archived';
+    return 'pt-badge pt-badge-inactive';
+  }
+
+  roleClass(role: UserRole): string {
+    if (role === 'ADMIN') return 'role-pill role-admin';
+    return 'role-pill role-user';
+  }
+
+  initials(u: UserDetail): string {
+    const f = u.firstName?.trim()?.[0] ?? '';
+    const l = u.lastName?.trim()?.[0] ?? '';
+    if (f || l) return `${f}${l}`.toUpperCase();
+    return u.username.slice(0, 2).toUpperCase();
+  }
+
+  avatarTone(userId: number): string {
+    const tones = ['avatar-tone-a', 'avatar-tone-b', 'avatar-tone-c', 'avatar-tone-d', 'avatar-tone-e'];
+    return tones[userId % tones.length];
+  }
+
+  formatMoney(value: string): string {
+    const num = Number(value);
+    if (!Number.isFinite(num)) return value;
+    return num.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  tradeSideClass(side: string): string {
+    return side === 'BUY' ? 'ud-side-pill ud-side-buy' : 'ud-side-pill ud-side-sell';
+  }
+
+  purseTypeClass(type: string): string {
+    return type === 'CASH_IN' ? 'ud-side-pill ud-side-buy' : 'ud-side-pill ud-side-sell';
   }
 
   loadPurse(id: number): void {
