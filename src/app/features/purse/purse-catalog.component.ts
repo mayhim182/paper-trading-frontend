@@ -13,6 +13,7 @@ import {
   ACCOUNT_STATUS_FILTER_OPTIONS,
   sortPresetSelectOptions,
 } from '../../core/components/pt-select-options';
+import { userStatusBadgeClass } from '../../core/utils/semantic-tone.util';
 
 export interface PurseCatalogStats {
   totalElements: number;
@@ -197,11 +198,7 @@ export class PurseCatalogComponent implements OnInit, OnDestroy {
     this.applyListQuery();
   }
 
-  statusClass(status: string | null): string {
-    if (status === 'active') return 'pt-badge pt-badge-active';
-    if (status === 'archived') return 'pt-badge pt-badge-archived';
-    return 'pt-badge pt-badge-inactive';
-  }
+  statusClass = userStatusBadgeClass;
 
   displayName(row: PurseBalanceListItem): string {
     const parts = [row.firstName, row.lastName].filter((p) => p?.trim());

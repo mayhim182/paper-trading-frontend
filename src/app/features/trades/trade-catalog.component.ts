@@ -16,6 +16,7 @@ import {
   TradeTransaction,
 } from '../../core/models/trade.model';
 import { TradeService } from '../../core/services/trade.service';
+import { tradeSidePillClass } from '../../core/utils/semantic-tone.util';
 import {
   TRADE_FILTER_FIELDS,
   TRADE_SIDES,
@@ -309,9 +310,7 @@ export class TradeCatalogComponent implements OnInit, OnDestroy {
     return 'Value';
   }
 
-  sideClass(side: TradeSide): string {
-    return side === 'BUY' ? 'side-pill side-buy' : 'side-pill side-sell';
-  }
+  sideClass = tradeSidePillClass;
 
   tradeUsername(t: TradeTransaction): string {
     const name = t.username?.trim();

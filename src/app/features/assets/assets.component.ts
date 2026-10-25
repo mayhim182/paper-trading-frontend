@@ -19,6 +19,7 @@ import {
   toPtSelectOptions,
 } from '../../core/components/pt-select-options';
 import { AssetService } from '../../core/services/asset.service';
+import { assetStatusBadgeClass } from '../../core/utils/semantic-tone.util';
 import { AssetImportHistoryComponent } from './asset-import-history.component';
 import { AssetImportComponent } from './asset-import.component';
 import {
@@ -402,11 +403,7 @@ export class AssetsComponent implements OnInit, OnDestroy {
     });
   }
 
-  statusClass(status: AssetStatus): string {
-    if (status === 'ACTIVE') return 'pt-badge pt-badge-active';
-    if (status === 'DELISTED') return 'pt-badge pt-badge-archived';
-    return 'pt-badge pt-badge-inactive';
-  }
+  statusClass = assetStatusBadgeClass;
 
   typePillClass(type: AssetType): string {
     if (type === 'EQUITY') return 'type-pill type-equity';

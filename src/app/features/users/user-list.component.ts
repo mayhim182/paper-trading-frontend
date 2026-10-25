@@ -13,6 +13,7 @@ import {
   ACCOUNT_STATUS_FILTER_OPTIONS,
   sortPresetSelectOptions,
 } from '../../core/components/pt-select-options';
+import { userStatusBadgeClass } from '../../core/utils/semantic-tone.util';
 
 interface FilterChip {
   key: string;
@@ -173,11 +174,7 @@ export class UserListComponent implements OnInit, OnDestroy {
       });
   }
 
-  statusClass(status: string | null): string {
-    if (status === 'active') return 'pt-badge pt-badge-active';
-    if (status === 'archived') return 'pt-badge pt-badge-archived';
-    return 'pt-badge pt-badge-inactive';
-  }
+  statusClass = userStatusBadgeClass;
 
   roleClass(role: UserRole): string {
     if (role === 'ADMIN') return 'role-pill role-admin';

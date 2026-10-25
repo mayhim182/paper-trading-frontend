@@ -23,6 +23,11 @@ import {
   nowDatetimeLocal,
   startOfTodayDatetimeLocal,
 } from '../../core/utils/datetime-local.util';
+import {
+  purseTypePillClass,
+  tradeSidePillClass,
+  userStatusBadgeClass,
+} from '../../core/utils/semantic-tone.util';
 
 type Tab = 'overview' | 'purse' | 'holdings' | 'trades' | 'reports';
 type UserReportKind = 'purse' | 'trades' | 'holdings';
@@ -233,11 +238,7 @@ export class UserDetailComponent implements OnInit, OnDestroy {
     });
   }
 
-  statusClass(status: string | null): string {
-    if (status === 'active') return 'pt-badge pt-badge-active';
-    if (status === 'archived') return 'pt-badge pt-badge-archived';
-    return 'pt-badge pt-badge-inactive';
-  }
+  statusClass = userStatusBadgeClass;
 
   roleClass(role: UserRole): string {
     if (role === 'ADMIN') return 'role-pill role-admin';
@@ -262,13 +263,9 @@ export class UserDetailComponent implements OnInit, OnDestroy {
     return num.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
 
-  tradeSideClass(side: string): string {
-    return side === 'BUY' ? 'ud-side-pill ud-side-buy' : 'ud-side-pill ud-side-sell';
-  }
+  tradeSideClass = tradeSidePillClass;
 
-  purseTypeClass(type: string): string {
-    return type === 'CASH_IN' ? 'ud-side-pill ud-side-buy' : 'ud-side-pill ud-side-sell';
-  }
+  purseTypeClass = purseTypePillClass;
 
   tradeAssetOptions(): PtSelectOption[] {
     return this.assets().map((a) => ({
