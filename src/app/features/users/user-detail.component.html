@@ -50,42 +50,108 @@
       </section>
     }
 
-    @if (tab() === 'purse' && purseSummary(); as s) {
+    @if (tab() === 'purse') {
+      @if (purseSummary(); as s) {
+        <section class="pt-card purse-summary-card">
+          <div class="pt-stat-grid">
+            <div class="pt-stat">
+              <span class="label">Balance</span>
+              <strong>{{ s.currentBalance }}</strong>
+            </div>
+            <div class="pt-stat">
+              <span class="label">Entries</span>
+              <strong>{{ s.transactionCount }}</strong>
+            </div>
+          </div>
+        </section>
+      }
+
+      <section class="pt-card purse-tx-form pt-form-grid">
+        <h3>Record purse transaction</h3>
+        <p class="purse-tx-hint full">
+          Post a single cash-in or cash-out for this trader — no CSV import required.
+        </p>
+        @if (u.status !== 'active') {
+          <p class="pt-error full">User must be active to post purse transactions.</p>
+        }
+        @if (purseFormSuccess()) {
+          <p class="purse-tx-success full" role="status">{{ purseFormSuccess() }}</p>
+        }
+        @if (purseFormError()) {
+          <p class="pt-error full">{{ purseFormError() }}</p>
+        }
+        <label>
+          Type
+          <select [(ngModel)]="purseTxType" name="purseType" [disabled]="u.status !== 'active' || purseSubmitting()">
+            <option value="CASH_IN">Cash in</option>
+            <option value="CASH_OUT">Cash out</option>
+          </select>
+        </label>
+        <label>
+          Amount (₹)
+          <input
+            [(ngModel)]="purseAmount"
+            name="purseAmount"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            placeholder="e.g. 1000.00"
+            [disabled]="u.status !== 'active' || purseSubmitting()"
+          />
+        </label>
+        <label class="full">
+          Comment (optional)
+          <input
+            [(ngModel)]="purseComment"
+            name="purseComment"
+            type="text"
+            maxlength="500"
+            placeholder="Reason or reference"
+            [disabled]="u.status !== 'active' || purseSubmitting()"
+          />
+        </label>
+        <div class="full">
+          <button
+            type="button"
+            class="pt-btn pt-btn-primary"
+            [disabled]="u.status !== 'active' || purseSubmitting()"
+            (click)="submitPurseTransaction()"
+          >
+            {{ purseSubmitting() ? 'Posting…' : 'Post transaction' }}
+          </button>
+        </div>
+      </section>
+
       <section class="pt-card">
-        <div class="pt-stat-grid">
-          <div class="pt-stat">
-            <span class="label">Balance</span>
-            <strong>{{ s.currentBalance }}</strong>
-          </div>
-          <div class="pt-stat">
-            <span class="label">Entries</span>
-            <strong>{{ s.transactionCount }}</strong>
-          </div>
-        </div>
-        <div class="pt-table-wrap">
-          <table class="pt-table">
-            <thead>
-              <tr>
-                <th>Type</th>
-                <th>Amount</th>
-                <th>Balance</th>
-                <th>Comment</th>
-                <th>When</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (tx of purseTx(); track tx.purseEntryId) {
+        <h3>Ledger history</h3>
+        @if (purseTx().length) {
+          <div class="pt-table-wrap">
+            <table class="pt-table">
+              <thead>
                 <tr>
-                  <td>{{ tx.transactionType }}</td>
-                  <td>{{ tx.amount }}</td>
-                  <td>{{ tx.balance }}</td>
-                  <td>{{ tx.comment ?? '—' }}</td>
-                  <td>{{ tx.updatedAt | date: 'short' }}</td>
+                  <th>Type</th>
+                  <th>Amount</th>
+                  <th>Balance</th>
+                  <th>Comment</th>
+                  <th>When</th>
                 </tr>
-              }
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                @for (tx of purseTx(); track tx.purseEntryId) {
+                  <tr>
+                    <td>{{ tx.transactionType }}</td>
+                    <td>{{ tx.amount }}</td>
+                    <td>{{ tx.balance }}</td>
+                    <td>{{ tx.comment ?? '—' }}</td>
+                    <td>{{ tx.updatedAt | date: 'short' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="pt-hint">No purse entries yet. Post a cash-in to open the ledger.</p>
+        }
       </section>
     }
 

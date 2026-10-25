@@ -1,9 +1,13 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Asset } from '../../core/models/asset.model';
-import { PurseSummaryResponse, PurseTransactionResponse } from '../../core/models/purse.model';
+import {
+  PurseSummaryResponse,
+  PurseTransactionResponse,
+  PurseTransactionType,
+} from '../../core/models/purse.model';
 import { TradeTransaction } from '../../core/models/trade.model';
 import { UserDetail } from '../../core/models/user.model';
 import { AssetService } from '../../core/services/asset.service';
@@ -16,6 +20,7 @@ import { Holding } from '../../core/models/asset.model';
 type Tab = 'overview' | 'purse' | 'holdings' | 'trades' | 'reports';
 
 const USER_DETAIL_TABS: Tab[] = ['overview', 'purse', 'holdings', 'trades', 'reports'];
+const PURSE_SUCCESS_DISMISS_MS = 5000;
 
 @Component({
   selector: 'app-user-detail',
@@ -24,7 +29,7 @@ const USER_DETAIL_TABS: Tab[] = ['overview', 'purse', 'holdings', 'trades', 'rep
   templateUrl: './user-detail.component.html',
   styleUrl: './user-detail.component.scss',
 })
-export class UserDetailComponent implements OnInit {
+export class UserDetailComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly usersApi = inject(UserService);
   private readonly purseApi = inject(PurseService);
@@ -55,7 +60,16 @@ export class UserDetailComponent implements OnInit {
   tradeAmount = '100';
   tradeSubmitting = signal(false);
 
+  purseTxType: PurseTransactionType = 'CASH_IN';
+  purseAmount = '';
+  purseComment = '';
+  purseSubmitting = signal(false);
+  purseFormError = signal<string | null>(null);
+  purseFormSuccess = signal<string | null>(null);
+
   statusPatch = signal(false);
+
+  private purseSuccessDismissTimer: ReturnType<typeof setTimeout> | null = null;
 
   ngOnInit(): void {
     this.assetApi.listAssets({ page: 0, size: 500 }).subscribe({ next: (res) => this.assets.set(res.content) });
@@ -67,6 +81,10 @@ export class UserDetailComponent implements OnInit {
       this.applyTabFromRoute();
     });
     this.route.queryParamMap.subscribe(() => this.applyTabFromRoute());
+  }
+
+  ngOnDestroy(): void {
+    this.clearPurseSuccessDismiss();
   }
 
   private applyTabFromRoute(): void {
@@ -81,6 +99,10 @@ export class UserDetailComponent implements OnInit {
 
   setTab(t: Tab): void {
     this.tab.set(t);
+    if (t !== 'purse') {
+      this.clearPurseSuccessDismiss();
+      this.purseFormError.set(null);
+    }
     const id = this.userId();
     if (!id) return;
     if (t === 'purse') this.loadPurse(id);
@@ -109,7 +131,72 @@ export class UserDetailComponent implements OnInit {
         this.purseSummary.set(summary);
         this.purseTx.set(transactions);
       },
+      error: () => {
+        this.purseSummary.set(null);
+        this.purseTx.set([]);
+      },
     });
+  }
+
+  submitPurseTransaction(): void {
+    const id = this.userId();
+    if (!id || !this.user()) return;
+
+    this.purseFormError.set(null);
+    this.clearPurseSuccessDismiss();
+    const amountRaw = this.purseAmount.trim();
+    if (!amountRaw) {
+      this.purseFormError.set('Enter an amount.');
+      return;
+    }
+    const amountNum = Number(amountRaw);
+    if (!Number.isFinite(amountNum) || amountNum <= 0) {
+      this.purseFormError.set('Amount must be a positive number.');
+      return;
+    }
+
+    const comment = this.purseComment.trim();
+    this.purseSubmitting.set(true);
+    this.purseApi
+      .postTransaction({
+        userId: id,
+        transactionType: this.purseTxType,
+        amount: amountRaw,
+        comment: comment.length ? comment : undefined,
+      })
+      .subscribe({
+        next: (tx) => {
+          this.purseSubmitting.set(false);
+          this.purseAmount = '';
+          this.purseComment = '';
+          const typeLabel = tx.transactionType === 'CASH_IN' ? 'Cash in' : 'Cash out';
+          this.showPurseSuccess(
+            `${typeLabel} of ₹${tx.amount} posted successfully. New balance: ₹${tx.balance}.`,
+          );
+          this.loadPurse(id);
+        },
+        error: (err) => {
+          this.purseSubmitting.set(false);
+          this.purseFormError.set(err.error?.message ?? 'Purse transaction failed.');
+        },
+      });
+  }
+
+  private showPurseSuccess(message: string): void {
+    this.clearPurseSuccessDismiss();
+    this.purseFormSuccess.set(message);
+    this.purseSuccessDismissTimer = setTimeout(() => {
+      this.purseFormSuccess.set(null);
+      this.purseSuccessDismissTimer = null;
+    }, PURSE_SUCCESS_DISMISS_MS);
+  }
+
+  private clearPurseSuccessDismiss(): void {
+    if (this.purseSuccessDismissTimer != null) {
+      clearTimeout(this.purseSuccessDismissTimer);
+      this.purseSuccessDismissTimer = null;
+    }
+    this.purseFormSuccess.set(null);
   }
 
   loadHoldings(id: number): void {

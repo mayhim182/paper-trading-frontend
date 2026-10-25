@@ -65,6 +65,78 @@ export interface PurseImportResponse {
   rows: PurseImportRowOutcome[];
 }
 
+export interface PurseBalanceListItem {
+  userId: number;
+  username: string;
+  firstName: string | null;
+  lastName: string | null;
+  status: string | null;
+  currentBalance: string;
+  balanceAsOf: string | null;
+}
+
+export interface PurseBalanceListResponse {
+  content: PurseBalanceListItem[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+}
+
+export type PurseBalanceListFilterField =
+  | 'userId'
+  | 'username'
+  | 'firstName'
+  | 'lastName'
+  | 'status'
+  | 'currentBalance'
+  | 'balanceAsOf';
+
+export type PurseBalanceListFilterOperator =
+  | 'eq'
+  | 'ne'
+  | 'contains'
+  | 'startsWith'
+  | 'gt'
+  | 'gte'
+  | 'lt'
+  | 'lte'
+  | 'in';
+
+export interface PurseBalanceListFilter {
+  field: PurseBalanceListFilterField;
+  operator: PurseBalanceListFilterOperator;
+  value: string;
+}
+
+export type PurseBalanceListSortField =
+  | 'userId'
+  | 'username'
+  | 'firstName'
+  | 'lastName'
+  | 'status'
+  | 'currentBalance'
+  | 'balanceAsOf';
+
+export interface PurseBalanceListSort {
+  field: PurseBalanceListSortField;
+  direction: 'asc' | 'desc';
+}
+
+export interface PurseBalanceListOptions {
+  page?: number;
+  size?: number;
+  filters?: PurseBalanceListFilter[];
+  sorts?: PurseBalanceListSort[];
+}
+
+export interface PurseTransactionRequest {
+  userId: number;
+  transactionType: PurseTransactionType;
+  amount: string;
+  comment?: string | null;
+}
+
 export interface PurseSummaryResponse {
   userId: number;
   username: string;

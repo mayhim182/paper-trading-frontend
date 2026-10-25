@@ -1,102 +1,188 @@
 <section class="pt-card purse-catalog-card catalog-card--scroll">
-  <div class="purse-catalog-head list-toolbar-sticky catalog-card__pin">
+  <div class="purse-catalog-head catalog-card__pin">
     <div>
-      <h2 class="purse-catalog-title">Trader directory</h2>
+      <h2 class="purse-catalog-title">Purse balances</h2>
       <p class="purse-catalog-hint">
-        Select a trader to open their purse tab — balances and ledger live on the user profile.
+        Paginated ledger balances with search and sort. Use purse actions for deposits, withdrawals, and history.
       </p>
     </div>
     <span class="purse-catalog-badge" aria-hidden="true">₹</span>
   </div>
 
   <div class="catalog-card__body">
-  @if (errorMessage()) {
-    <div class="purse-state-banner purse-state-error">{{ errorMessage() }}</div>
-  }
+    <div class="catalog-toolbar list-toolbar-sticky">
+      <form class="search-form" (submit)="$event.preventDefault(); applyListQuery()">
+        <span class="search-icon" aria-hidden="true">⌕</span>
+        <input
+          name="quickSearch"
+          [(ngModel)]="quickSearch"
+          (ngModelChange)="onQuickSearchInput()"
+          placeholder="Search by username…"
+          aria-label="Search by username"
+          autocomplete="off"
+        />
+      </form>
 
-  @if (loading()) {
-    <div class="purse-state-banner purse-state-loading">
-      <span class="purse-spinner" aria-hidden="true"></span>
-      Loading traders…
-    </div>
-  } @else if (!users().length) {
-    <div class="purse-empty">
-      <p class="purse-empty-title">No traders found</p>
-      <p class="pt-hint">Add users first, then manage purse entries from their profile.</p>
-      <a routerLink="/users/new" class="pt-btn pt-btn-primary">+ New user</a>
-    </div>
-  } @else {
-    <div class="pt-table-wrap purse-table-wrap">
-      <table class="pt-table purse-table">
-        <thead>
-          <tr>
-            <th>Trader</th>
-            <th>Username</th>
-            <th>Status</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (u of users(); track u.userId) {
-            <tr>
-              <td>
-                <div class="user-identity">
-                  <span class="user-avatar purse-avatar" [class]="avatarTone(u.userId)" aria-hidden="true">
-                    {{ initials(u) }}
-                  </span>
-                  <div class="user-identity-text">
-                    <span class="user-display-name">{{ displayName(u) }}</span>
-                    <span class="user-id-muted">#{{ u.userId }}</span>
-                  </div>
-                </div>
-              </td>
-              <td>
-                <span class="username-pill">{{ u.username }}</span>
-              </td>
-              <td>
-                <span [class]="statusClass(u.status)">{{ u.status ?? '—' }}</span>
-              </td>
-              <td class="purse-row-actions">
-                <a
-                  class="purse-view-btn"
-                  [routerLink]="['/users', u.userId]"
-                  [queryParams]="{ tab: 'purse' }"
-                >
-                  View purse
-                </a>
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
+      <div class="toolbar-actions">
+        <label class="filter-inline">
+          <span class="filter-inline-label">Status</span>
+          <select
+            class="filter-inline-select"
+            name="filterStatus"
+            [(ngModel)]="filterStatus"
+            (ngModelChange)="onStatusFilterChange()"
+            aria-label="Filter by status"
+          >
+            <option value="">All</option>
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+            <option value="archived">Archived</option>
+          </select>
+        </label>
+
+        <form class="min-balance-form" (submit)="$event.preventDefault(); applyMinBalanceFilter()">
+          <span class="filter-inline-label">Min ₹</span>
+          <input
+            name="filterMinBalance"
+            [(ngModel)]="filterMinBalance"
+            type="text"
+            inputmode="decimal"
+            placeholder="0"
+            aria-label="Minimum balance"
+            autocomplete="off"
+          />
+          <button type="submit" class="pt-btn pt-btn-secondary min-balance-apply">Apply</button>
+        </form>
+
+        <label class="sort-control">
+          <span class="sort-icon" aria-hidden="true">⇅</span>
+          <span class="sort-label">Sort</span>
+          <select
+            class="sort-select"
+            name="sortPreset"
+            [(ngModel)]="sortPresetId"
+            (ngModelChange)="onSortChange()"
+            aria-label="Sort purse list"
+          >
+            @for (preset of sortPresets; track preset.id) {
+              <option [ngValue]="preset.id">{{ preset.label }}</option>
+            }
+          </select>
+        </label>
+      </div>
     </div>
 
-    @if (totalPages() > 1) {
-      <footer class="purse-catalog-footer">
-        <p class="purse-footer-meta">
-          Page {{ page() + 1 }} of {{ totalPages() }} · {{ totalElements() }} traders
-        </p>
-        <div class="purse-pager">
-          <button
-            type="button"
-            class="pt-btn pt-btn-secondary"
-            [disabled]="page() === 0"
-            (click)="load(page() - 1)"
-          >
-            Previous
+    @if (filterChips().length) {
+      <div class="chip-row">
+        @for (chip of filterChips(); track chip.key) {
+          <button type="button" class="chip" (click)="removeChip(chip.key)">
+            {{ chip.label }}
+            <span class="chip-remove" aria-hidden="true">×</span>
           </button>
-          <span class="purse-pager-label">{{ page() + 1 }} / {{ totalPages() }}</span>
-          <button
-            type="button"
-            class="pt-btn pt-btn-secondary"
-            [disabled]="page() >= totalPages() - 1"
-            (click)="load(page() + 1)"
-          >
-            Next
-          </button>
-        </div>
-      </footer>
+        }
+        <button type="button" class="chip chip-clear" (click)="clearFilters()">Clear all</button>
+      </div>
     }
-  }
+
+    @if (errorMessage()) {
+      <div class="purse-state-banner purse-state-error">{{ errorMessage() }}</div>
+    }
+
+    @if (loading()) {
+      <div class="purse-state-banner purse-state-loading">
+        <span class="purse-spinner" aria-hidden="true"></span>
+        Loading purse balances…
+      </div>
+    } @else if (!rows().length) {
+      <div class="purse-empty">
+        <p class="purse-empty-title">No purses match your filters</p>
+        <p class="pt-hint">Try clearing filters or post a transaction from a user’s purse tab.</p>
+        @if (filterChips().length) {
+          <button type="button" class="pt-btn pt-btn-secondary" (click)="clearFilters()">Clear filters</button>
+        }
+      </div>
+    } @else {
+      <div class="pt-table-wrap purse-table-wrap">
+        <table class="pt-table purse-table">
+          <thead>
+            <tr>
+              <th>Trader</th>
+              <th>Username</th>
+              <th>Status</th>
+              <th class="num">Balance (₹)</th>
+              <th>Updated</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows(); track row.userId) {
+              <tr>
+                <td>
+                  <div class="user-identity">
+                    <span class="user-avatar purse-avatar" [class]="avatarTone(row.userId)" aria-hidden="true">
+                      {{ initials(row) }}
+                    </span>
+                    <div class="user-identity-text">
+                      <span class="user-display-name">{{ displayName(row) }}</span>
+                      <span class="user-id-muted">#{{ row.userId }}</span>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <span class="username-pill">{{ row.username }}</span>
+                </td>
+                <td>
+                  <span [class]="statusClass(row.status)">{{ row.status ?? '—' }}</span>
+                </td>
+                <td class="num balance-cell">{{ formatBalance(row.currentBalance) }}</td>
+                <td class="muted">
+                  @if (row.balanceAsOf) {
+                    {{ row.balanceAsOf | date: 'medium' }}
+                  } @else {
+                    —
+                  }
+                </td>
+                <td class="purse-row-actions">
+                  <a
+                    class="purse-view-btn"
+                    [routerLink]="['/users', row.userId]"
+                    [queryParams]="{ tab: 'purse' }"
+                  >
+                    Purse actions
+                  </a>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (totalPages() > 1 || totalElements() > pageSize) {
+        <footer class="purse-catalog-footer">
+          <p class="purse-footer-meta">
+            Page {{ page() + 1 }} of {{ totalPages() || 1 }} · {{ totalElements() }} purses
+          </p>
+          <div class="purse-pager">
+            <button
+              type="button"
+              class="pt-btn pt-btn-secondary"
+              [disabled]="page() === 0 || loading()"
+              (click)="load(page() - 1)"
+            >
+              Previous
+            </button>
+            <span class="purse-pager-label">{{ page() + 1 }} / {{ totalPages() || 1 }}</span>
+            <button
+              type="button"
+              class="pt-btn pt-btn-secondary"
+              [disabled]="page() >= totalPages() - 1 || loading()"
+              (click)="load(page() + 1)"
+            >
+              Next
+            </button>
+          </div>
+        </footer>
+      }
+    }
   </div>
 </section>

@@ -7,7 +7,7 @@
         <h1>Purse</h1>
         <p class="purse-lead">
           @if (activeTab() === 'catalog') {
-            Jump to any trader’s purse for balance, cash movements, and transaction history.
+            Browse purse balances with search and sort, then open purse actions for deposits, withdrawals, and ledger history.
           } @else if (activeTab() === 'import') {
             Upload a CSV to post cash-in or cash-out entries in the background.
           } @else {
@@ -20,7 +20,7 @@
     @if (activeTab() === 'catalog' && catalogStats(); as stats) {
       <dl class="purse-stat-strip">
         <div class="stat-tile">
-          <dt>Traders</dt>
+          <dt>Purses</dt>
           <dd>{{ stats.totalElements }}</dd>
         </div>
         <div class="stat-tile">
