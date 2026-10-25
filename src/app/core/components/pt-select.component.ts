@@ -33,6 +33,7 @@ export interface PtSelectOption {
       class="pt-select"
       [class.pt-select--open]="open()"
       [class.pt-select--catalog]="variant() === 'catalog'"
+      [class.pt-select--toolbar]="variant() === 'toolbar'"
       [class.pt-select--disabled]="isDisabled()"
       [class.pt-select--tone-buy]="activeTone() === 'buy'"
       [class.pt-select--tone-sell]="activeTone() === 'sell'"
@@ -101,7 +102,7 @@ export class PtSelectComponent implements ControlValueAccessor {
 
   readonly options = input.required<PtSelectOption[]>();
   readonly placeholder = input('Select…');
-  readonly variant = input<'default' | 'catalog'>('default');
+  readonly variant = input<'default' | 'catalog' | 'toolbar'>('default');
   readonly disabled = input(false);
 
   open = signal(false);
@@ -129,7 +130,7 @@ export class PtSelectComponent implements ControlValueAccessor {
   }
 
   selectedOption(): PtSelectOption | null {
-    if (this.innerValue === null || this.innerValue === '' || this.innerValue === 0) {
+    if (this.innerValue === null || this.innerValue === undefined) {
       return null;
     }
     return this.options().find((o) => this.valuesEqual(o.value, this.innerValue)) ?? null;

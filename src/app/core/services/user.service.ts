@@ -6,6 +6,7 @@ import {
   PatchUserRequest,
   RegisterUserRequest,
   UserDetail,
+  UserListOptions,
   UserListResponse,
 } from '../models/user.model';
 
@@ -15,8 +16,20 @@ export class UserService {
 
   constructor(private readonly http: HttpClient) {}
 
-  listUsers(page = 0, size = 20): Observable<UserListResponse> {
-    const params = new HttpParams().set('page', page).set('size', size);
+  listUsers(options: UserListOptions = {}): Observable<UserListResponse> {
+    const page = options.page ?? 0;
+    const size = options.size ?? 20;
+    let params = new HttpParams().set('page', page).set('size', size);
+
+    for (const filter of options.filters ?? []) {
+      params = params.set(`filter[${filter.field}][${filter.operator}]`, filter.value);
+    }
+
+    for (const sort of options.sorts ?? []) {
+      const token = sort.direction === 'desc' ? `-${sort.field}` : `${sort.field},asc`;
+      params = params.append('sort', token);
+    }
+
     return this.http.get<UserListResponse>(this.base, { params });
   }
 

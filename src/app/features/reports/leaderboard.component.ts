@@ -2,6 +2,7 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LeaderboardEntry } from '../../core/models/report.model';
 import { ReportService } from '../../core/services/report.service';
+import { CATALOG_SORT_FIXED_BALANCE_DESC } from '../../core/utils/catalog-sort.util';
 
 @Component({
   selector: 'app-leaderboard',
@@ -16,13 +17,25 @@ export class LeaderboardComponent implements OnInit {
   entries = signal<LeaderboardEntry[]>([]);
   loading = signal(true);
   errorMessage = signal<string | null>(null);
+  page = signal(0);
   totalElements = signal(0);
+  totalPages = signal(0);
+  readonly pageSize = 20;
+  readonly fixedSortLabel = CATALOG_SORT_FIXED_BALANCE_DESC;
 
   ngOnInit(): void {
-    this.reportApi.leaderboard(0, 50).subscribe({
+    this.load(0);
+  }
+
+  load(page: number): void {
+    this.loading.set(true);
+    this.errorMessage.set(null);
+    this.reportApi.leaderboard(page, this.pageSize).subscribe({
       next: (res) => {
         this.entries.set(res.content);
+        this.page.set(res.page);
         this.totalElements.set(res.totalElements);
+        this.totalPages.set(res.totalPages);
         this.loading.set(false);
       },
       error: () => {

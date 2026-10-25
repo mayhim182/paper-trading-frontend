@@ -1,13 +1,15 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { RegisterUserRequest, UserStatus } from '../../core/models/user.model';
+import { RegisterUserRequest } from '../../core/models/user.model';
+import { PtSelectComponent } from '../../core/components/pt-select.component';
+import { USER_STATUS_FORM_OPTIONS } from '../../core/components/pt-select-options';
 import { UserService } from '../../core/services/user.service';
 
 @Component({
   selector: 'app-user-create',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, PtSelectComponent],
   templateUrl: './user-create.component.html',
   styleUrl: './user-create.component.scss',
 })
@@ -25,6 +27,8 @@ export class UserCreateComponent {
     email: '',
     status: 'active',
   };
+
+  readonly statusOptions = USER_STATUS_FORM_OPTIONS;
 
   loading = signal(false);
   errorMessage = signal<string | null>(null);
@@ -45,7 +49,4 @@ export class UserCreateComponent {
     });
   }
 
-  setStatus(status: UserStatus): void {
-    this.model = { ...this.model, status };
-  }
 }

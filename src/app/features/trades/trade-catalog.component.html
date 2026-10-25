@@ -1,96 +1,277 @@
 <section class="pt-card trades-catalog-card catalog-card--scroll">
-  <div class="trades-catalog-head list-toolbar-sticky catalog-card__pin">
+  <div class="trades-catalog-head catalog-card__pin">
     <div>
       <h2 class="trades-catalog-title">Global trade feed</h2>
       <p class="trades-catalog-hint">
-        Latest executions across the platform. Per-trader activity and manual entry live on each user’s
-        Trades tab.
+        Paginated executions with filters and sort. Per-trader entry lives on each user’s Trades tab.
       </p>
     </div>
     <span class="trades-catalog-badge" aria-hidden="true">↕</span>
   </div>
 
   <div class="catalog-card__body">
-  @if (errorMessage()) {
-    <div class="trades-state-banner trades-state-error">{{ errorMessage() }}</div>
-  }
+    <div class="catalog-toolbar catalog-toolbar--compact list-toolbar-sticky">
+        <form class="id-filter-form" (submit)="$event.preventDefault(); applyQuickIdFilters()">
+          <span class="filter-inline-label">User</span>
+          <input
+            name="filterUsername"
+            [(ngModel)]="filterUsername"
+            (ngModelChange)="onQuickFilterInput()"
+            type="search"
+            placeholder="Username"
+            aria-label="Filter by username"
+            autocomplete="off"
+          />
+          <button type="submit" class="pt-btn pt-btn-secondary id-filter-apply">Apply</button>
+        </form>
 
-  @if (loading()) {
-    <div class="trades-state-banner trades-state-loading">
-      <span class="trades-spinner" aria-hidden="true"></span>
-      Loading trades…
-    </div>
-  } @else if (!trades().length) {
-    <div class="trades-empty">
-      <p class="trades-empty-title">No trades yet</p>
-      <p class="pt-hint">Record trades from a user profile or switch to the Bulk import tab above.</p>
-    </div>
-  } @else {
-    <div class="pt-table-wrap trades-table-wrap">
-      <table class="pt-table trades-table">
-        <thead>
-          <tr>
-            <th>User</th>
-            <th>Asset</th>
-            <th>Side</th>
-            <th class="num">Qty</th>
-            <th class="num">Amount (₹)</th>
-            <th>Time</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (t of trades(); track t.transactionId) {
-            <tr>
-              <td>
-                <a class="trade-user-link" [routerLink]="['/users', t.userId]" [queryParams]="{ tab: 'trades' }">
-                  <span class="trade-user-name">{{ tradeUsername(t) }}</span>
-                  <span class="trade-user-id">#{{ t.userId }}</span>
-                </a>
-              </td>
-              <td>
-                <span class="symbol-pill">{{ t.assetName ?? 'Asset ' + t.assetId }}</span>
-              </td>
-              <td>
-                <span [class]="sideClass(t.transactionType)">{{ t.transactionType }}</span>
-              </td>
-              <td class="num">{{ formatQuantity(t.quantity) }}</td>
-              <td class="num amount-cell">{{ formatAmount(t.transactionAmount) }}</td>
-              <td class="time-cell">{{ t.timestamp | date: 'medium' }}</td>
-              <td class="trades-row-actions">
-                <a
-                  class="trades-view-btn"
-                  [routerLink]="['/users', t.userId]"
-                  [queryParams]="{ tab: 'trades' }"
-                >
-                  View trades
-                </a>
-              </td>
-            </tr>
+        <form class="id-filter-form" (submit)="$event.preventDefault(); applyQuickIdFilters()">
+          <span class="filter-inline-label">Asset</span>
+          <input
+            name="filterAssetName"
+            [(ngModel)]="filterAssetName"
+            (ngModelChange)="onQuickFilterInput()"
+            type="search"
+            placeholder="Name"
+            aria-label="Filter by asset name"
+            autocomplete="off"
+          />
+          <button type="submit" class="pt-btn pt-btn-secondary id-filter-apply">Apply</button>
+        </form>
+
+        <label class="filter-inline">
+          <span class="filter-inline-label">Side</span>
+          <app-pt-select
+            variant="toolbar"
+            name="filterSide"
+            [(ngModel)]="filterSide"
+            (ngModelChange)="onSideFilterChange()"
+            [options]="sideFilterOptions"
+            placeholder="All"
+          />
+        </label>
+
+        <label class="sort-control">
+          <span class="sort-icon" aria-hidden="true">⇅</span>
+          <span class="sort-label">Sort</span>
+          <app-pt-select
+            variant="toolbar"
+            name="sortPreset"
+            [(ngModel)]="sortPresetId"
+            (ngModelChange)="onSortChange()"
+            [options]="sortSelectOptions()"
+          />
+        </label>
+
+        <button
+          type="button"
+          class="pt-btn pt-btn-secondary filters-toggle"
+          [class.active]="showFiltersPanel()"
+          (click)="toggleFiltersPanel()"
+        >
+          Filters
+          @if (filterChips().length) {
+            <span class="filter-count">{{ filterChips().length }}</span>
           }
-        </tbody>
-      </table>
+        </button>
     </div>
 
-    @if (totalPages() > 1) {
+    @if (filterChips().length) {
+      <div class="chip-row">
+        @for (chip of filterChips(); track chip.key) {
+          <button type="button" class="chip" (click)="removeChip(chip.key)">
+            {{ chip.label }}
+            <span class="chip-remove" aria-hidden="true">×</span>
+          </button>
+        }
+        <button type="button" class="chip chip-clear" (click)="clearFilters()">Clear all</button>
+      </div>
+    }
+
+    @if (showFiltersPanel()) {
+      <form class="filters-panel" (ngSubmit)="applyListQuery()">
+        <div class="filters-panel-head">
+          <div class="filters-panel-title">
+            <span class="filters-panel-icon" aria-hidden="true">⎇</span>
+            <div>
+              <h4>Advanced filters</h4>
+              <p>Match the trade list API. Timestamp values use ISO-8601 UTC (e.g. 2025-01-15T10:30:00Z).</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="filter-rows">
+          @for (row of filterRows; track row.id) {
+            <div class="filter-row">
+              <label class="filter-cell">
+                <span class="cell-label">Field</span>
+                <app-pt-select
+                  [name]="'field-' + row.id"
+                  [(ngModel)]="row.field"
+                  (ngModelChange)="onRowFieldChange(row)"
+                  [options]="filterFieldSelectOptions"
+                />
+              </label>
+
+              <label class="filter-cell">
+                <span class="cell-label">Operator</span>
+                <app-pt-select
+                  [name]="'operator-' + row.id"
+                  [(ngModel)]="row.operator"
+                  (ngModelChange)="onRowOperatorChange(row)"
+                  [options]="operatorSelectOptions(row)"
+                />
+              </label>
+
+              <label class="filter-cell filter-cell-value">
+                <span class="cell-label">Value</span>
+                @switch (valueKindForRow(row)) {
+                  @case ('tradeSide') {
+                    <app-pt-select
+                      [name]="'value-' + row.id"
+                      [(ngModel)]="row.value"
+                      [options]="tradeSideOptions"
+                      placeholder="Select side"
+                    />
+                  }
+                  @case ('number') {
+                    <input
+                      class="filter-field"
+                      [name]="'value-' + row.id"
+                      type="number"
+                      step="0.0001"
+                      [(ngModel)]="row.value"
+                      [placeholder]="valuePlaceholder(row)"
+                    />
+                  }
+                  @default {
+                    <input
+                      class="filter-field"
+                      [name]="'value-' + row.id"
+                      type="text"
+                      [(ngModel)]="row.value"
+                      [placeholder]="valuePlaceholder(row)"
+                    />
+                  }
+                }
+              </label>
+
+              <button
+                type="button"
+                class="row-remove"
+                aria-label="Remove filter row"
+                (click)="removeFilterRow(row.id)"
+              >
+                <span class="row-remove-icon" aria-hidden="true">×</span>
+                Remove
+              </button>
+            </div>
+          }
+        </div>
+
+        <div class="filters-footer">
+          <button type="button" class="pt-btn pt-btn-secondary" (click)="addFilterRow()">
+            + Add condition
+          </button>
+          <div class="filters-actions">
+            <button type="submit" class="pt-btn pt-btn-primary">Apply filters</button>
+            <button type="button" class="pt-btn pt-btn-secondary" (click)="clearFilters()">Reset</button>
+          </div>
+        </div>
+      </form>
+    }
+
+    @if (errorMessage()) {
+      <div class="trades-state-banner trades-state-error">{{ errorMessage() }}</div>
+    }
+
+    @if (loading()) {
+      <div class="trades-state-banner trades-state-loading">
+        <span class="trades-spinner" aria-hidden="true"></span>
+        Loading trades…
+      </div>
+    } @else {
+      @if (!trades().length) {
+        <div class="trades-empty">
+          @if (filterChips().length) {
+            <p class="trades-empty-title">No trades match your filters</p>
+            <p class="pt-hint">Try clearing filters or adjusting IDs and side.</p>
+            <button type="button" class="pt-btn pt-btn-secondary" (click)="clearFilters()">Clear filters</button>
+          } @else {
+            <p class="trades-empty-title">No trades yet</p>
+            <p class="pt-hint">Record trades from a user profile or switch to the Bulk import tab above.</p>
+          }
+        </div>
+      } @else {
+        <div class="pt-table-wrap trades-table-wrap">
+          <table class="pt-table trades-table">
+            <thead>
+              <tr>
+                <th>User</th>
+                <th>Asset</th>
+                <th>Side</th>
+                <th class="num">Qty</th>
+                <th class="num">Amount (₹)</th>
+                <th>Time</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (t of trades(); track t.transactionId) {
+                <tr>
+                  <td>
+                    <a
+                      class="trade-user-link"
+                      [routerLink]="['/users', t.userId]"
+                      [queryParams]="{ tab: 'trades' }"
+                    >
+                      <span class="trade-user-name">{{ tradeUsername(t) }}</span>
+                      <span class="trade-user-id">#{{ t.userId }}</span>
+                    </a>
+                  </td>
+                  <td>
+                    <span class="symbol-pill">{{ t.assetName ?? 'Asset ' + t.assetId }}</span>
+                  </td>
+                  <td>
+                    <span [class]="sideClass(t.transactionType)">{{ t.transactionType }}</span>
+                  </td>
+                  <td class="num">{{ formatQuantity(t.quantity) }}</td>
+                  <td class="num amount-cell">{{ formatAmount(t.transactionAmount) }}</td>
+                  <td class="time-cell">{{ t.timestamp | date: 'medium' }}</td>
+                  <td class="trades-row-actions">
+                    <a
+                      class="trades-view-btn"
+                      [routerLink]="['/users', t.userId]"
+                      [queryParams]="{ tab: 'trades' }"
+                    >
+                      View trades
+                    </a>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
       <footer class="trades-catalog-footer">
         <p class="trades-footer-meta">
-          Page {{ page() + 1 }} of {{ totalPages() }} · {{ totalElements() }} total trades
+          Page {{ page() + 1 }} of {{ totalPages() || 1 }} · {{ totalElements() }} total trades
         </p>
         <div class="trades-pager">
           <button
             type="button"
             class="pt-btn pt-btn-secondary"
-            [disabled]="page() === 0"
+            [disabled]="page() === 0 || loading()"
             (click)="load(page() - 1)"
           >
             Previous
           </button>
-          <span class="trades-pager-label">{{ page() + 1 }} / {{ totalPages() }}</span>
+          <span class="trades-pager-label">{{ page() + 1 }} / {{ totalPages() || 1 }}</span>
           <button
             type="button"
             class="pt-btn pt-btn-secondary"
-            [disabled]="page() >= totalPages() - 1"
+            [disabled]="loading() || page() >= (totalPages() || 1) - 1"
             (click)="load(page() + 1)"
           >
             Next
@@ -98,6 +279,5 @@
         </div>
       </footer>
     }
-  }
   </div>
 </section>

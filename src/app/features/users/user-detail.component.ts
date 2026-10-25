@@ -374,7 +374,7 @@ export class UserDetailComponent implements OnInit, OnDestroy {
   }
 
   loadTrades(id: number): void {
-    this.tradeApi.listForUser(id, 0, 50).subscribe({
+    this.tradeApi.listForUser(id, { page: 0, size: 50 }).subscribe({
       next: (res) => this.trades.set(res.content),
     });
   }
@@ -462,7 +462,8 @@ export class UserDetailComponent implements OnInit, OnDestroy {
 
   loadReportPage(page: number): void {
     const kind = this.reportExecuted();
-    if (!kind || page < 0 || page >= this.reportTotalPages()) {
+    const totalPages = this.reportTotalPages() || 1;
+    if (!kind || page < 0 || page >= totalPages) {
       return;
     }
     this.fetchReport(page, kind);

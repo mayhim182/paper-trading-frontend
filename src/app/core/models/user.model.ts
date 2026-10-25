@@ -22,6 +22,53 @@ export interface UserListResponse {
   totalPages: number;
 }
 
+export type UserListFilterField =
+  | 'firstName'
+  | 'lastName'
+  | 'email'
+  | 'username'
+  | 'phoneNumber'
+  | 'dob'
+  | 'createdAt'
+  | 'status';
+
+export type UserListStringFilterOperator = 'eq' | 'ne' | 'contains' | 'startsWith';
+
+export type UserListFilterOperator =
+  | UserListStringFilterOperator
+  | 'gt'
+  | 'gte'
+  | 'lt'
+  | 'lte'
+  | 'in';
+
+export interface UserListFilter {
+  field: UserListFilterField;
+  operator: UserListFilterOperator;
+  value: string;
+}
+
+export type UserListSortField =
+  | 'firstName'
+  | 'lastName'
+  | 'email'
+  | 'username'
+  | 'dob'
+  | 'createdAt'
+  | 'status';
+
+export interface UserListSort {
+  field: UserListSortField;
+  direction: 'asc' | 'desc';
+}
+
+export interface UserListOptions {
+  page?: number;
+  size?: number;
+  filters?: UserListFilter[];
+  sorts?: UserListSort[];
+}
+
 export interface UserDetail {
   userId: number;
   username: string;

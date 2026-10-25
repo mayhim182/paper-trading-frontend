@@ -35,12 +35,68 @@
 
   <div class="pt-page__scroll">
   <section class="pt-card users-catalog-card catalog-card--scroll">
-    <div class="users-catalog-head list-toolbar-sticky catalog-card__pin">
-      <h2 class="users-catalog-title">All users</h2>
-      <p class="users-catalog-hint">Sorted by registration · {{ pageSize }} per page</p>
+    <div class="users-catalog-head catalog-card__pin">
+      <div>
+        <h2 class="users-catalog-title">All users</h2>
+        <p class="users-catalog-hint">
+          Paginated account directory with search, status filter, and sort. {{ pageSize }} per page.
+        </p>
+      </div>
     </div>
 
     <div class="catalog-card__body">
+    <div class="catalog-toolbar list-toolbar-sticky">
+      <form class="search-form" (submit)="$event.preventDefault(); applyListQuery()">
+        <span class="search-icon" aria-hidden="true">⌕</span>
+        <input
+          name="quickSearch"
+          [(ngModel)]="quickSearch"
+          (ngModelChange)="onQuickSearchInput()"
+          placeholder="Quick search by name…"
+          aria-label="Quick search by name"
+          autocomplete="off"
+        />
+      </form>
+
+      <div class="toolbar-actions">
+        <label class="filter-inline">
+          <span class="filter-inline-label">Status</span>
+          <app-pt-select
+            variant="toolbar"
+            name="filterStatus"
+            [(ngModel)]="filterStatus"
+            (ngModelChange)="onStatusFilterChange()"
+            [options]="statusFilterOptions"
+            placeholder="All"
+          />
+        </label>
+
+        <label class="sort-control">
+          <span class="sort-icon" aria-hidden="true">⇅</span>
+          <span class="sort-label">Sort</span>
+          <app-pt-select
+            variant="toolbar"
+            name="sortPreset"
+            [(ngModel)]="sortPresetId"
+            (ngModelChange)="onSortChange()"
+            [options]="sortSelectOptions()"
+          />
+        </label>
+      </div>
+    </div>
+
+    @if (filterChips().length) {
+      <div class="chip-row">
+        @for (chip of filterChips(); track chip.key) {
+          <button type="button" class="chip" (click)="removeChip(chip.key)">
+            {{ chip.label }}
+            <span class="chip-remove" aria-hidden="true">×</span>
+          </button>
+        }
+        <button type="button" class="chip chip-clear" (click)="clearFilters()">Clear all</button>
+      </div>
+    }
+
     @if (errorMessage()) {
       <div class="users-state-banner users-state-error">{{ errorMessage() }}</div>
     }
@@ -50,13 +106,20 @@
         <span class="users-spinner" aria-hidden="true"></span>
         Loading users…
       </div>
-    } @else if (!users().length) {
-      <div class="users-empty">
-        <p class="users-empty-title">No users yet</p>
-        <p class="pt-hint">Create the first paper trading account to get started.</p>
-        <a routerLink="/users/new" class="pt-btn pt-btn-primary">+ New user</a>
-      </div>
     } @else {
+      @if (!users().length) {
+        <div class="users-empty">
+          @if (filterChips().length) {
+            <p class="users-empty-title">No users match your filters</p>
+            <p class="pt-hint">Try clearing filters or adjust your search.</p>
+            <button type="button" class="pt-btn pt-btn-secondary" (click)="clearFilters()">Clear filters</button>
+          } @else {
+            <p class="users-empty-title">No users yet</p>
+            <p class="pt-hint">Create the first paper trading account to get started.</p>
+            <a routerLink="/users/new" class="pt-btn pt-btn-primary">+ New user</a>
+          }
+        </div>
+      } @else {
       <div class="pt-table-wrap users-table-wrap">
         <table class="pt-table users-table">
           <thead>
@@ -99,33 +162,32 @@
           </tbody>
         </table>
       </div>
-
-      @if (totalPages() > 1) {
-        <footer class="users-catalog-footer">
-          <p class="users-footer-meta">
-            Page {{ page() + 1 }} of {{ totalPages() }} · {{ totalElements() }} total accounts
-          </p>
-          <div class="users-pager">
-            <button
-              type="button"
-              class="pt-btn pt-btn-secondary"
-              [disabled]="page() === 0"
-              (click)="load(page() - 1)"
-            >
-              Previous
-            </button>
-            <span class="users-pager-label">{{ page() + 1 }} / {{ totalPages() }}</span>
-            <button
-              type="button"
-              class="pt-btn pt-btn-secondary"
-              [disabled]="page() >= totalPages() - 1"
-              (click)="load(page() + 1)"
-            >
-              Next
-            </button>
-          </div>
-        </footer>
       }
+
+      <footer class="users-catalog-footer">
+        <p class="users-footer-meta">
+          Page {{ page() + 1 }} of {{ totalPages() || 1 }} · {{ totalElements() }} total accounts
+        </p>
+        <div class="users-pager">
+          <button
+            type="button"
+            class="pt-btn pt-btn-secondary"
+            [disabled]="page() === 0"
+            (click)="load(page() - 1)"
+          >
+            Previous
+          </button>
+          <span class="users-pager-label">{{ page() + 1 }} / {{ totalPages() || 1 }}</span>
+          <button
+            type="button"
+            class="pt-btn pt-btn-secondary"
+            [disabled]="page() >= (totalPages() || 1) - 1"
+            (click)="load(page() + 1)"
+          >
+            Next
+          </button>
+        </div>
+      </footer>
     }
     </div>
   </section>

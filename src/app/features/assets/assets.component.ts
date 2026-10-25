@@ -11,6 +11,13 @@ import {
   AssetType,
   CreateAssetRequest,
 } from '../../core/models/asset.model';
+import { PtSelectComponent } from '../../core/components/pt-select.component';
+import {
+  assetStatusSelectOptions,
+  assetTypeSelectOptions,
+  sortPresetSelectOptions,
+  toPtSelectOptions,
+} from '../../core/components/pt-select-options';
 import { AssetService } from '../../core/services/asset.service';
 import { AssetImportHistoryComponent } from './asset-import-history.component';
 import { AssetImportComponent } from './asset-import.component';
@@ -49,7 +56,7 @@ type AssetsTab = 'catalog' | 'import' | 'history';
 @Component({
   selector: 'app-assets',
   standalone: true,
-  imports: [FormsModule, AssetImportComponent, AssetImportHistoryComponent],
+  imports: [FormsModule, PtSelectComponent, AssetImportComponent, AssetImportHistoryComponent],
   templateUrl: './assets.component.html',
   styleUrl: './assets.component.scss',
 })
@@ -101,6 +108,12 @@ export class AssetsComponent implements OnInit, OnDestroy {
   readonly filterFields = ASSET_FILTER_FIELDS;
   readonly assetTypes: AssetType[] = ['EQUITY', 'FUTURE', 'OPTION'];
   readonly assetStatuses: AssetStatus[] = ['ACTIVE', 'INACTIVE', 'DELISTED'];
+  readonly assetTypeOptions = assetTypeSelectOptions(this.assetTypes);
+  readonly assetStatusOptions = assetStatusSelectOptions(this.assetStatuses);
+  readonly filterFieldSelectOptions = ASSET_FILTER_FIELDS.map((f) => ({
+    value: f.field,
+    label: f.label,
+  }));
   readonly sortPresets: SortPreset[] = [
     { id: 'default', label: 'ID (default)', field: '', direction: 'asc' },
     { id: 'symbol-asc', label: 'Symbol A → Z', field: 'assetIdentifierSymbol', direction: 'asc' },
@@ -197,6 +210,14 @@ export class AssetsComponent implements OnInit, OnDestroy {
     if (!this.loading()) {
       this.applyListQuery();
     }
+  }
+
+  sortSelectOptions(): ReturnType<typeof sortPresetSelectOptions> {
+    return sortPresetSelectOptions(this.sortPresets);
+  }
+
+  operatorSelectOptions(row: FilterRowDraft) {
+    return toPtSelectOptions(this.operatorsForRow(row));
   }
 
   clearFilters(): void {

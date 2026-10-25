@@ -7,14 +7,15 @@
     <section class="pt-card history-panel">
       <header class="panel-header">
         <h3>Past imports</h3>
-        <span class="pt-hint">Newest first</span>
+        <span class="panel-sort-hint"><span class="sort-icon" aria-hidden="true">⇅</span> Newest first</span>
       </header>
 
       @if (historyLoading()) {
         <p class="pt-hint">Loading…</p>
-      } @else if (!history().length) {
-        <p class="pt-hint">No imports yet.</p>
       } @else {
+        @if (!history().length) {
+          <p class="pt-hint">No imports yet.</p>
+        } @else {
         <ul class="history-list">
           @for (job of history(); track job.importId) {
             <li>
@@ -39,27 +40,27 @@
             </li>
           }
         </ul>
-        @if (historyTotalPages() > 1) {
-          <div class="pager">
-            <button
-              type="button"
-              class="pt-btn pt-btn-secondary"
-              [disabled]="historyPage() === 0"
-              (click)="loadHistory(historyPage() - 1)"
-            >
-              Previous
-            </button>
-            <span>Page {{ historyPage() + 1 }} of {{ historyTotalPages() }}</span>
-            <button
-              type="button"
-              class="pt-btn pt-btn-secondary"
-              [disabled]="historyPage() >= historyTotalPages() - 1"
-              (click)="loadHistory(historyPage() + 1)"
-            >
-              Next
-            </button>
-          </div>
         }
+
+        <div class="pager">
+          <button
+            type="button"
+            class="pt-btn pt-btn-secondary"
+            [disabled]="historyPage() === 0"
+            (click)="loadHistory(historyPage() - 1)"
+          >
+            Previous
+          </button>
+          <span>Page {{ historyPage() + 1 }} of {{ historyTotalPages() || 1 }}</span>
+          <button
+            type="button"
+            class="pt-btn pt-btn-secondary"
+            [disabled]="historyPage() >= (historyTotalPages() || 1) - 1"
+            (click)="loadHistory(historyPage() + 1)"
+          >
+            Next
+          </button>
+        </div>
       }
     </section>
 

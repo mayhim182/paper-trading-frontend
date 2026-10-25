@@ -458,10 +458,8 @@
             <header class="ud-panel-head">
               <h2>Purse ledger</h2>
               <p>
-                {{ reportTotalElements() }} entries in range
-                @if (reportTotalPages() > 1) {
-                  · Page {{ reportPage() + 1 }} of {{ reportTotalPages() }}
-                }
+                {{ reportTotalElements() }} entries in range · Page {{ reportPage() + 1 }} of
+                {{ reportTotalPages() || 1 }}
               </p>
             </header>
             @if (reportTotalElements() > 0) {
@@ -485,32 +483,30 @@
                   </tbody>
                 </table>
               </div>
-              @if (reportTotalPages() > 1) {
-                <footer class="ud-report-footer">
-                  <p class="ud-report-footer-meta">
-                    Showing {{ reportPurse().length }} of {{ reportTotalElements() }} · {{ reportPageSize }} per page
-                  </p>
-                  <div class="ud-report-pager">
-                    <button
-                      type="button"
-                      class="pt-btn pt-btn-secondary"
-                      [disabled]="reportRunning() || reportPage() === 0"
-                      (click)="loadReportPage(reportPage() - 1)"
-                    >
-                      Previous
-                    </button>
-                    <span class="ud-report-pager-label">{{ reportPage() + 1 }} / {{ reportTotalPages() }}</span>
-                    <button
-                      type="button"
-                      class="pt-btn pt-btn-secondary"
-                      [disabled]="reportRunning() || reportPage() >= reportTotalPages() - 1"
-                      (click)="loadReportPage(reportPage() + 1)"
-                    >
-                      Next
-                    </button>
-                  </div>
-                </footer>
-              }
+              <footer class="ud-report-footer">
+                <p class="ud-report-footer-meta">
+                  Showing {{ reportPurse().length }} of {{ reportTotalElements() }} · {{ reportPageSize }} per page
+                </p>
+                <div class="ud-report-pager">
+                  <button
+                    type="button"
+                    class="pt-btn pt-btn-secondary"
+                    [disabled]="reportRunning() || reportPage() === 0"
+                    (click)="loadReportPage(reportPage() - 1)"
+                  >
+                    Previous
+                  </button>
+                  <span class="ud-report-pager-label">{{ reportPage() + 1 }} / {{ reportTotalPages() || 1 }}</span>
+                  <button
+                    type="button"
+                    class="pt-btn pt-btn-secondary"
+                    [disabled]="reportRunning() || reportPage() >= (reportTotalPages() || 1) - 1"
+                    (click)="loadReportPage(reportPage() + 1)"
+                  >
+                    Next
+                  </button>
+                </div>
+              </footer>
             } @else if (!reportRunning()) {
               <div class="ud-empty">
                 <p class="ud-empty-title">No purse entries</p>
@@ -525,10 +521,8 @@
             <header class="ud-panel-head">
               <h2>Trade transactions</h2>
               <p>
-                {{ reportTotalElements() }} trades in range
-                @if (reportTotalPages() > 1) {
-                  · Page {{ reportPage() + 1 }} of {{ reportTotalPages() }}
-                }
+                {{ reportTotalElements() }} trades in range · Page {{ reportPage() + 1 }} of
+                {{ reportTotalPages() || 1 }}
               </p>
             </header>
             @if (reportTotalElements() > 0) {
@@ -554,32 +548,30 @@
                   </tbody>
                 </table>
               </div>
-              @if (reportTotalPages() > 1) {
-                <footer class="ud-report-footer">
-                  <p class="ud-report-footer-meta">
-                    Showing {{ reportTrades().length }} of {{ reportTotalElements() }} · {{ reportPageSize }} per page
-                  </p>
-                  <div class="ud-report-pager">
-                    <button
-                      type="button"
-                      class="pt-btn pt-btn-secondary"
-                      [disabled]="reportRunning() || reportPage() === 0"
-                      (click)="loadReportPage(reportPage() - 1)"
-                    >
-                      Previous
-                    </button>
-                    <span class="ud-report-pager-label">{{ reportPage() + 1 }} / {{ reportTotalPages() }}</span>
-                    <button
-                      type="button"
-                      class="pt-btn pt-btn-secondary"
-                      [disabled]="reportRunning() || reportPage() >= reportTotalPages() - 1"
-                      (click)="loadReportPage(reportPage() + 1)"
-                    >
-                      Next
-                    </button>
-                  </div>
-                </footer>
-              }
+              <footer class="ud-report-footer">
+                <p class="ud-report-footer-meta">
+                  Showing {{ reportTrades().length }} of {{ reportTotalElements() }} · {{ reportPageSize }} per page
+                </p>
+                <div class="ud-report-pager">
+                  <button
+                    type="button"
+                    class="pt-btn pt-btn-secondary"
+                    [disabled]="reportRunning() || reportPage() === 0"
+                    (click)="loadReportPage(reportPage() - 1)"
+                  >
+                    Previous
+                  </button>
+                  <span class="ud-report-pager-label">{{ reportPage() + 1 }} / {{ reportTotalPages() || 1 }}</span>
+                  <button
+                    type="button"
+                    class="pt-btn pt-btn-secondary"
+                    [disabled]="reportRunning() || reportPage() >= (reportTotalPages() || 1) - 1"
+                    (click)="loadReportPage(reportPage() + 1)"
+                  >
+                    Next
+                  </button>
+                </div>
+              </footer>
             } @else if (!reportRunning()) {
               <div class="ud-empty">
                 <p class="ud-empty-title">No trades</p>
@@ -594,10 +586,8 @@
             <header class="ud-panel-head">
               <h2>Holdings snapshot</h2>
               <p>
-                {{ reportTotalElements() }} open positions
-                @if (reportTotalPages() > 1) {
-                  · Page {{ reportPage() + 1 }} of {{ reportTotalPages() }}
-                }
+                {{ reportTotalElements() }} open positions · Page {{ reportPage() + 1 }} of
+                {{ reportTotalPages() || 1 }}
               </p>
             </header>
             @if (reportTotalElements() > 0) {
@@ -624,33 +614,31 @@
                   </tbody>
                 </table>
               </div>
-              @if (reportTotalPages() > 1) {
-                <footer class="ud-report-footer">
-                  <p class="ud-report-footer-meta">
-                    Showing {{ reportHoldings().length }} of {{ reportTotalElements() }} ·
-                    {{ reportPageSize }} per page
-                  </p>
-                  <div class="ud-report-pager">
-                    <button
-                      type="button"
-                      class="pt-btn pt-btn-secondary"
-                      [disabled]="reportRunning() || reportPage() === 0"
-                      (click)="loadReportPage(reportPage() - 1)"
-                    >
-                      Previous
-                    </button>
-                    <span class="ud-report-pager-label">{{ reportPage() + 1 }} / {{ reportTotalPages() }}</span>
-                    <button
-                      type="button"
-                      class="pt-btn pt-btn-secondary"
-                      [disabled]="reportRunning() || reportPage() >= reportTotalPages() - 1"
-                      (click)="loadReportPage(reportPage() + 1)"
-                    >
-                      Next
-                    </button>
-                  </div>
-                </footer>
-              }
+              <footer class="ud-report-footer">
+                <p class="ud-report-footer-meta">
+                  Showing {{ reportHoldings().length }} of {{ reportTotalElements() }} ·
+                  {{ reportPageSize }} per page
+                </p>
+                <div class="ud-report-pager">
+                  <button
+                    type="button"
+                    class="pt-btn pt-btn-secondary"
+                    [disabled]="reportRunning() || reportPage() === 0"
+                    (click)="loadReportPage(reportPage() - 1)"
+                  >
+                    Previous
+                  </button>
+                  <span class="ud-report-pager-label">{{ reportPage() + 1 }} / {{ reportTotalPages() || 1 }}</span>
+                  <button
+                    type="button"
+                    class="pt-btn pt-btn-secondary"
+                    [disabled]="reportRunning() || reportPage() >= (reportTotalPages() || 1) - 1"
+                    (click)="loadReportPage(reportPage() + 1)"
+                  >
+                    Next
+                  </button>
+                </div>
+              </footer>
             } @else if (!reportRunning()) {
               <div class="ud-empty">
                 <p class="ud-empty-title">No holdings</p>

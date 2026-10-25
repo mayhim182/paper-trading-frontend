@@ -20,6 +20,51 @@ export interface TradeListResponse {
   totalPages: number;
 }
 
+export type TradeListFilterField =
+  | 'userId'
+  | 'username'
+  | 'assetId'
+  | 'assetName'
+  | 'transactionType'
+  | 'quantity'
+  | 'transactionAmount'
+  | 'timestamp';
+
+export type TradeListStringFilterOperator = 'eq' | 'ne' | 'contains' | 'startsWith' | 'in';
+
+export type TradeListFilterOperator =
+  | TradeListStringFilterOperator
+  | 'gt'
+  | 'gte'
+  | 'lt'
+  | 'lte';
+
+export interface TradeListFilter {
+  field: TradeListFilterField;
+  operator: TradeListFilterOperator;
+  value: string;
+}
+
+export type TradeListSortField =
+  | 'userId'
+  | 'assetId'
+  | 'transactionType'
+  | 'quantity'
+  | 'transactionAmount'
+  | 'timestamp';
+
+export interface TradeListSort {
+  field: TradeListSortField;
+  direction: 'asc' | 'desc';
+}
+
+export interface TradeListOptions {
+  page?: number;
+  size?: number;
+  filters?: TradeListFilter[];
+  sorts?: TradeListSort[];
+}
+
 export interface SubmitTradeRequest {
   assetId: number;
   side: TradeSide;

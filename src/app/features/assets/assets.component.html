@@ -117,11 +117,12 @@
         </label>
         <label>
           Type
-          <select name="assetType" [(ngModel)]="createModel.assetType">
-            @for (t of assetTypes; track t) {
-              <option [ngValue]="t">{{ t }}</option>
-            }
-          </select>
+          <app-pt-select
+            name="assetType"
+            [(ngModel)]="createModel.assetType"
+            [options]="assetTypeOptions"
+            placeholder="Choose type"
+          />
         </label>
         <label>
           Price
@@ -136,11 +137,12 @@
         </label>
         <label>
           Status
-          <select name="createStatus" [(ngModel)]="createModel.status">
-            @for (s of assetStatuses; track s) {
-              <option [ngValue]="s">{{ s }}</option>
-            }
-          </select>
+          <app-pt-select
+            name="createStatus"
+            [(ngModel)]="createModel.status"
+            [options]="assetStatusOptions"
+            placeholder="Choose status"
+          />
         </label>
       </div>
 
@@ -179,17 +181,13 @@
           <label class="sort-control">
             <span class="sort-icon" aria-hidden="true">⇅</span>
             <span class="sort-label">Sort</span>
-            <select
-              class="sort-select"
+            <app-pt-select
+              variant="toolbar"
               name="sortPreset"
               [(ngModel)]="sortPresetId"
               (ngModelChange)="onSortChange()"
-              aria-label="Sort catalog"
-            >
-              @for (preset of sortPresets; track preset.id) {
-                <option [ngValue]="preset.id">{{ preset.label }}</option>
-              }
-            </select>
+              [options]="sortSelectOptions()"
+            />
           </label>
 
           <button
@@ -235,58 +233,42 @@
               <div class="filter-row">
                 <label class="filter-cell">
                   <span class="cell-label">Field</span>
-                  <select
-                    class="filter-field filter-select"
+                  <app-pt-select
                     [name]="'field-' + row.id"
                     [(ngModel)]="row.field"
                     (ngModelChange)="onRowFieldChange(row)"
-                  >
-                    @for (f of filterFields; track f.field) {
-                      <option [ngValue]="f.field">{{ f.label }}</option>
-                    }
-                  </select>
+                    [options]="filterFieldSelectOptions"
+                  />
                 </label>
 
                 <label class="filter-cell">
                   <span class="cell-label">Operator</span>
-                  <select
-                    class="filter-field filter-select"
+                  <app-pt-select
                     [name]="'operator-' + row.id"
                     [(ngModel)]="row.operator"
                     (ngModelChange)="onRowOperatorChange(row)"
-                  >
-                    @for (op of operatorsForRow(row); track op.value) {
-                      <option [ngValue]="op.value">{{ op.label }}</option>
-                    }
-                  </select>
+                    [options]="operatorSelectOptions(row)"
+                  />
                 </label>
 
                 <label class="filter-cell filter-cell-value">
                   <span class="cell-label">Value</span>
                   @switch (valueKindForRow(row)) {
                     @case ('assetType') {
-                      <select
-                        class="filter-field filter-select"
+                      <app-pt-select
                         [name]="'value-' + row.id"
                         [(ngModel)]="row.value"
-                      >
-                        <option value="" disabled>Select type</option>
-                        @for (t of assetTypes; track t) {
-                          <option [ngValue]="t">{{ t }}</option>
-                        }
-                      </select>
+                        [options]="assetTypeOptions"
+                        placeholder="Select type"
+                      />
                     }
                     @case ('assetStatus') {
-                      <select
-                        class="filter-field filter-select"
+                      <app-pt-select
                         [name]="'value-' + row.id"
                         [(ngModel)]="row.value"
-                      >
-                        <option value="" disabled>Select status</option>
-                        @for (s of assetStatuses; track s) {
-                          <option [ngValue]="s">{{ s }}</option>
-                        }
-                      </select>
+                        [options]="assetStatusOptions"
+                        placeholder="Select status"
+                      />
                     }
                     @case ('number') {
                       <input
@@ -344,22 +326,23 @@
           <span class="spinner" aria-hidden="true"></span>
           Loading catalog…
         </div>
-      } @else if (!assets().length) {
-        <div class="empty-state">
-          <p class="empty-title">No scrips match your criteria</p>
-          <p class="pt-hint">Try clearing filters or add a new asset to the catalog.</p>
-          <div class="empty-actions">
-            @if (filterChips().length || quickSearch.trim()) {
-              <button type="button" class="pt-btn pt-btn-secondary" (click)="clearFilters()">
-                Clear filters
-              </button>
-            }
-            <button type="button" class="pt-btn pt-btn-primary" (click)="toggleCreateForm()">
-              + New asset
-            </button>
-          </div>
-        </div>
       } @else {
+        @if (!assets().length) {
+          <div class="empty-state">
+            <p class="empty-title">No scrips match your criteria</p>
+            <p class="pt-hint">Try clearing filters or add a new asset to the catalog.</p>
+            <div class="empty-actions">
+              @if (filterChips().length || quickSearch.trim()) {
+                <button type="button" class="pt-btn pt-btn-secondary" (click)="clearFilters()">
+                  Clear filters
+                </button>
+              }
+              <button type="button" class="pt-btn pt-btn-primary" (click)="toggleCreateForm()">
+                + New asset
+              </button>
+            </div>
+          </div>
+        } @else {
         <div class="pt-table-wrap assets-table-wrap">
           <table class="pt-table assets-table">
             <thead>
@@ -396,33 +379,32 @@
             </tbody>
           </table>
         </div>
-
-        @if (totalPages() > 1) {
-          <footer class="catalog-footer">
-            <p class="footer-meta">
-              Showing page {{ page() + 1 }} of {{ totalPages() }} · {{ totalElements() }} total
-            </p>
-            <div class="pager">
-              <button
-                type="button"
-                class="pt-btn pt-btn-secondary"
-                [disabled]="page() === 0"
-                (click)="load(page() - 1)"
-              >
-                Previous
-              </button>
-              <span class="pager-label">{{ page() + 1 }} / {{ totalPages() }}</span>
-              <button
-                type="button"
-                class="pt-btn pt-btn-secondary"
-                [disabled]="page() >= totalPages() - 1"
-                (click)="load(page() + 1)"
-              >
-                Next
-              </button>
-            </div>
-          </footer>
         }
+
+        <footer class="catalog-footer">
+          <p class="footer-meta">
+            Showing page {{ page() + 1 }} of {{ totalPages() || 1 }} · {{ totalElements() }} total
+          </p>
+          <div class="pager">
+            <button
+              type="button"
+              class="pt-btn pt-btn-secondary"
+              [disabled]="page() === 0"
+              (click)="load(page() - 1)"
+            >
+              Previous
+            </button>
+            <span class="pager-label">{{ page() + 1 }} / {{ totalPages() || 1 }}</span>
+            <button
+              type="button"
+              class="pt-btn pt-btn-secondary"
+              [disabled]="page() >= (totalPages() || 1) - 1"
+              (click)="load(page() + 1)"
+            >
+              Next
+            </button>
+          </div>
+        </footer>
       }
     </section>
   }
@@ -466,11 +448,12 @@
           </label>
           <label>
             Status
-            <select name="patchStatus" [(ngModel)]="patchStatus">
-              @for (s of assetStatuses; track s) {
-                <option [ngValue]="s">{{ s }}</option>
-              }
-            </select>
+            <app-pt-select
+              name="patchStatus"
+              [(ngModel)]="patchStatus"
+              [options]="assetStatusOptions"
+              placeholder="Choose status"
+            />
           </label>
         </div>
         @if (patchError()) {

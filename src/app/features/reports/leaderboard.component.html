@@ -63,11 +63,17 @@
     <div class="leaderboard-catalog-head list-toolbar-sticky catalog-card__pin">
       <div>
         <h2 class="leaderboard-catalog-title">Full standings</h2>
-        <p class="leaderboard-catalog-hint">Sorted by purse balance · highest first</p>
+        <p class="leaderboard-catalog-hint">Paginated standings</p>
       </div>
     </div>
 
     <div class="catalog-card__body">
+    <div class="catalog-toolbar list-toolbar-sticky catalog-toolbar--sort-info">
+      <p class="catalog-sort-info">
+        <span class="sort-icon" aria-hidden="true">⇅</span>
+        <span>Sorted by purse balance · {{ fixedSortLabel }}</span>
+      </p>
+    </div>
     @if (errorMessage()) {
       <div class="leaderboard-state-banner leaderboard-state-error">{{ errorMessage() }}</div>
     }
@@ -77,12 +83,13 @@
         <span class="leaderboard-spinner" aria-hidden="true"></span>
         Loading rankings…
       </div>
-    } @else if (!entries().length) {
-      <div class="leaderboard-empty">
-        <p class="leaderboard-empty-title">No rankings yet</p>
-        <p class="pt-hint">Leaderboard fills in once traders have purse balances.</p>
-      </div>
     } @else {
+      @if (!entries().length) {
+        <div class="leaderboard-empty">
+          <p class="leaderboard-empty-title">No rankings yet</p>
+          <p class="pt-hint">Leaderboard fills in once traders have purse balances.</p>
+        </div>
+      } @else {
       <div class="pt-table-wrap leaderboard-table-wrap">
         <table class="pt-table leaderboard-table">
           <thead>
@@ -125,6 +132,32 @@
           </tbody>
         </table>
       </div>
+      }
+
+      <footer class="leaderboard-catalog-footer">
+        <p class="leaderboard-footer-meta">
+          Page {{ page() + 1 }} of {{ totalPages() || 1 }} · {{ totalElements() }} traders ranked
+        </p>
+        <div class="leaderboard-pager">
+          <button
+            type="button"
+            class="pt-btn pt-btn-secondary"
+            [disabled]="loading() || page() === 0"
+            (click)="load(page() - 1)"
+          >
+            Previous
+          </button>
+          <span class="leaderboard-pager-label">{{ page() + 1 }} / {{ totalPages() || 1 }}</span>
+          <button
+            type="button"
+            class="pt-btn pt-btn-secondary"
+            [disabled]="loading() || page() >= (totalPages() || 1) - 1"
+            (click)="load(page() + 1)"
+          >
+            Next
+          </button>
+        </div>
+      </footer>
     }
     </div>
   </section>

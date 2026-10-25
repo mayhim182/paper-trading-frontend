@@ -41,11 +41,12 @@
     </label>
     <label>
       Status
-      <select name="status" [ngModel]="model.status" (ngModelChange)="setStatus($event)">
-        <option value="active">active</option>
-        <option value="inactive">inactive</option>
-        <option value="archived">archived</option>
-      </select>
+      <app-pt-select
+        name="status"
+        [(ngModel)]="model.status"
+        [options]="statusOptions"
+        placeholder="Choose status"
+      />
     </label>
 
     @if (errorMessage()) {

@@ -8,6 +8,11 @@ import {
   PurseBalanceListSort,
 } from '../../core/models/purse.model';
 import { PurseService } from '../../core/services/purse.service';
+import { PtSelectComponent } from '../../core/components/pt-select.component';
+import {
+  ACCOUNT_STATUS_FILTER_OPTIONS,
+  sortPresetSelectOptions,
+} from '../../core/components/pt-select-options';
 
 export interface PurseCatalogStats {
   totalElements: number;
@@ -29,13 +34,13 @@ interface FilterChip {
   label: string;
 }
 
-const QUICK_SEARCH_CHIP_KEY = 'quick-username';
+const QUICK_SEARCH_CHIP_KEY = 'quick-name';
 const QUICK_SEARCH_DEBOUNCE_MS = 400;
 
 @Component({
   selector: 'app-purse-catalog',
   standalone: true,
-  imports: [RouterLink, FormsModule, DatePipe],
+  imports: [RouterLink, FormsModule, DatePipe, PtSelectComponent],
   templateUrl: './purse-catalog.component.html',
   styleUrl: './purse-catalog.component.scss',
 })
@@ -61,6 +66,8 @@ export class PurseCatalogComponent implements OnInit, OnDestroy {
   filterStatus = '';
   filterMinBalance = '';
   sortPresetId = 'default';
+
+  readonly statusFilterOptions = ACCOUNT_STATUS_FILTER_OPTIONS;
 
   readonly sortPresets: SortPreset[] = [
     { id: 'default', label: 'Username (default)', field: '', direction: 'asc' },
@@ -91,6 +98,10 @@ export class PurseCatalogComponent implements OnInit, OnDestroy {
     this.applyListQuery();
   }
 
+  sortSelectOptions(): ReturnType<typeof sortPresetSelectOptions> {
+    return sortPresetSelectOptions(this.sortPresets);
+  }
+
   onStatusFilterChange(): void {
     this.applyListQuery();
   }
@@ -104,12 +115,12 @@ export class PurseCatalogComponent implements OnInit, OnDestroy {
     const filters: PurseBalanceListFilter[] = [];
     const chips: FilterChip[] = [];
 
-    const quickUsername = this.quickSearch.trim();
-    if (quickUsername) {
-      filters.push({ field: 'username', operator: 'contains', value: quickUsername });
+    const quickName = this.quickSearch.trim();
+    if (quickName) {
+      filters.push({ field: 'firstName', operator: 'contains', value: quickName });
       chips.push({
         key: QUICK_SEARCH_CHIP_KEY,
-        label: `Username contains “${quickUsername}”`,
+        label: `Name contains “${quickName}”`,
       });
     }
 
