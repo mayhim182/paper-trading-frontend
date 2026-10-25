@@ -1240,6 +1240,24 @@ a {
   color: var(--pt-tone-cash-out-fg);
 }
 
+.pt-pnl-positive {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--pt-success);
+}
+
+.pt-pnl-negative {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--pt-danger);
+}
+
+.pt-pnl-flat,
+.pt-pnl-na {
+  font-variant-numeric: tabular-nums;
+  color: var(--pt-text-muted);
+}
+
 .pt-form-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
@@ -3982,8 +4000,14 @@ a {
 }
 
 .trades-page app-trade-import .upload-card,
-.trades-page app-trade-import-history .history-panel {
+.trades-page app-trade-import-history .history-panel,
+.trades-page app-trade-import-history .detail-panel {
   border-radius: 12px;
+}
+
+.trades-page app-trade-import-history .history-panels {
+  width: 100%;
+  min-width: 0;
 }
 
 @media (max-width: 900px) {

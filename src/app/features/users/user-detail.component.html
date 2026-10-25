@@ -56,6 +56,46 @@
             <dt>Trades</dt>
             <dd>{{ trades().length }}</dd>
           </div>
+          <div class="stat-tile">
+            <dt>Realised P&amp;L (today)</dt>
+            <dd [class]="realisedPnlClass(realisedPnlSummary()?.todayRealisedPnl, 'SELL')">
+              @if (realisedPnlSummary(); as pnl) {
+                {{ realisedPnlLabel(pnl.todayRealisedPnl, 'SELL') }}
+              } @else {
+                —
+              }
+            </dd>
+          </div>
+          <div class="stat-tile">
+            <dt>Realised P&amp;L (7 days)</dt>
+            <dd [class]="realisedPnlClass(realisedPnlSummary()?.last7DaysRealisedPnl, 'SELL')">
+              @if (realisedPnlSummary(); as pnl) {
+                {{ realisedPnlLabel(pnl.last7DaysRealisedPnl, 'SELL') }}
+              } @else {
+                —
+              }
+            </dd>
+          </div>
+          <div class="stat-tile">
+            <dt>Realised P&amp;L (30 days)</dt>
+            <dd [class]="realisedPnlClass(realisedPnlSummary()?.last30DaysRealisedPnl, 'SELL')">
+              @if (realisedPnlSummary(); as pnl) {
+                {{ realisedPnlLabel(pnl.last30DaysRealisedPnl, 'SELL') }}
+              } @else {
+                —
+              }
+            </dd>
+          </div>
+          <div class="stat-tile">
+            <dt>Realised P&amp;L (1 year)</dt>
+            <dd [class]="realisedPnlClass(realisedPnlSummary()?.last1YearRealisedPnl, 'SELL')">
+              @if (realisedPnlSummary(); as pnl) {
+                {{ realisedPnlLabel(pnl.last1YearRealisedPnl, 'SELL') }}
+              } @else {
+                —
+              }
+            </dd>
+          </div>
         </dl>
       </header>
 
@@ -423,6 +463,7 @@
                     <th>Asset</th>
                     <th class="num">Qty</th>
                     <th class="num">Total (₹)</th>
+                    <th class="num">Realised P&amp;L (₹)</th>
                     <th>Time</th>
                   </tr>
                 </thead>
@@ -433,6 +474,11 @@
                       <td>{{ t.assetName }}</td>
                       <td class="num">{{ t.quantity }}</td>
                       <td class="num">₹{{ formatMoney(t.transactionAmount) }}</td>
+                      <td class="num">
+                        <span [class]="realisedPnlClass(t.realisedPnl, t.transactionType)">
+                          {{ realisedPnlLabel(t.realisedPnl, t.transactionType) }}
+                        </span>
+                      </td>
                       <td class="ud-muted">{{ t.timestamp | date: 'medium' }}</td>
                     </tr>
                   }
@@ -616,6 +662,7 @@
                       <th>Side</th>
                       <th>Asset</th>
                       <th class="num">Total (₹)</th>
+                      <th class="num">Realised P&amp;L (₹)</th>
                       <th>When</th>
                     </tr>
                   </thead>
@@ -625,6 +672,11 @@
                         <td><span [class]="tradeSideClass(r.transactionType)">{{ r.transactionType }}</span></td>
                         <td>{{ r.assetName }}</td>
                         <td class="num">₹{{ formatMoney(r.transactionAmount) }}</td>
+                        <td class="num">
+                          <span [class]="realisedPnlClass(r.realisedPnl, r.transactionType)">
+                            {{ realisedPnlLabel(r.realisedPnl, r.transactionType) }}
+                          </span>
+                        </td>
                         <td class="ud-muted">{{ r.timestamp | date: 'medium' }}</td>
                       </tr>
                     }

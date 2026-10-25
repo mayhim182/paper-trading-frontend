@@ -3,7 +3,7 @@
     <p class="pt-error">{{ errorMessage() }}</p>
   }
 
-  <div class="history-panels">
+  <div class="history-panels history-panels--stacked">
     <section class="pt-card history-panel">
       <header class="panel-header">
         <h3>Past imports</h3>
@@ -23,16 +23,16 @@
                 type="button"
                 class="history-item"
                 [class.selected]="isSelected(job.importId)"
-                (click)="selectImport(job.importId)"
+                (click)="selectImport(job)"
               >
                 <span [class]="importStatusClass(job.status)">{{ job.status }}</span>
                 <span class="file-name">{{ job.fileName }}</span>
                 <span class="meta">{{ job.createdAt | date: 'medium' }}</span>
-                @if (job.summary.totalRows > 0) {
+                @if ((job.summary?.totalRows ?? 0) > 0) {
                   <span class="meta">
-                    {{ job.summary.successRows }}/{{ job.summary.totalRows }} ok
-                    @if (job.summary.failedRows > 0) {
-                      · {{ job.summary.failedRows }} failed
+                    {{ job.summary?.successRows ?? 0 }}/{{ job.summary?.totalRows ?? 0 }} ok
+                    @if ((job.summary?.failedRows ?? 0) > 0) {
+                      · {{ job.summary?.failedRows }} failed
                     }
                   </span>
                 }
@@ -64,7 +64,7 @@
       }
     </section>
 
-    <section class="pt-card detail-panel">
+    <section #detailPanel class="pt-card detail-panel">
       <header class="panel-header">
         <h3>Import details</h3>
         @if (polling()) {
@@ -72,12 +72,17 @@
         }
       </header>
 
-      @if (detailLoading()) {
-        <p class="pt-hint">Loading…</p>
-      } @else if (!selectedImport()) {
+      @if (detailError()) {
+        <p class="pt-error">{{ detailError() }}</p>
+      }
+
+      @if (!selectedImport() && !detailLoading()) {
         <p class="pt-hint">Select an import to view row-level results.</p>
-      } @else {
-        @if (selectedImport(); as result) {
+      }
+      @if (detailLoading()) {
+        <p class="pt-hint">Loading row-level results…</p>
+      }
+      @if (selectedImport(); as result) {
           <dl class="detail-meta">
             <div>
               <dt>Import ID</dt>
@@ -108,7 +113,7 @@
               <div class="progress-bar" [style.width.%]="pct"></div>
             </div>
             <p class="progress-label">
-              {{ result.progress.processedRows }} / {{ result.progress.totalRows }} rows processed
+              {{ result.progress?.processedRows ?? 0 }} / {{ result.progress?.totalRows ?? 0 }} rows processed
             </p>
           }
 
@@ -116,15 +121,15 @@
             <p class="pt-error">{{ result.fatalError }}</p>
           }
 
-          @if (result.summary.totalRows > 0) {
+          @if ((result.summary?.totalRows ?? 0) > 0) {
             <p class="summary-line">
-              <strong>{{ result.summary.successRows }}</strong> succeeded ·
-              <strong>{{ result.summary.failedRows }}</strong> failed ·
-              {{ result.summary.totalRows }} total
+              <strong>{{ result.summary?.successRows ?? 0 }}</strong> succeeded ·
+              <strong>{{ result.summary?.failedRows ?? 0 }}</strong> failed ·
+              {{ result.summary?.totalRows ?? 0 }} total
             </p>
           }
 
-          @if (result.rows.length) {
+          @if (result.rows?.length) {
             <div class="pt-table-wrap">
               <table class="pt-table">
                 <thead>
@@ -157,8 +162,9 @@
                 </tbody>
               </table>
             </div>
+          } @else if (!detailLoading()) {
+            <p class="pt-hint">No row-level results for this import.</p>
           }
-        }
       }
     </section>
   </div>

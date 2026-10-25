@@ -83,6 +83,14 @@ export interface UserDetail {
   status: UserStatus;
 }
 
+export interface RealisedPnlSummaryResponse {
+  userId: number;
+  todayRealisedPnl: string | number;
+  last7DaysRealisedPnl: string | number;
+  last30DaysRealisedPnl: string | number;
+  last1YearRealisedPnl: string | number;
+}
+
 export interface RegisterUserRequest {
   username: string;
   password: string;

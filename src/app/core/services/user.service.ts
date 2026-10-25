@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   PatchUserRequest,
+  RealisedPnlSummaryResponse,
   RegisterUserRequest,
   UserDetail,
   UserListOptions,
@@ -35,6 +36,10 @@ export class UserService {
 
   getUser(userId: number): Observable<UserDetail> {
     return this.http.get<UserDetail>(`${this.base}/${userId}`);
+  }
+
+  getRealisedPnlSummary(userId: number): Observable<RealisedPnlSummaryResponse> {
+    return this.http.get<RealisedPnlSummaryResponse>(`${this.base}/${userId}/realised-pnl`);
   }
 
   register(body: RegisterUserRequest): Observable<UserDetail> {

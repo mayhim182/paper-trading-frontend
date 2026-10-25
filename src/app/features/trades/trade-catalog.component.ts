@@ -16,6 +16,7 @@ import {
   TradeTransaction,
 } from '../../core/models/trade.model';
 import { TradeService } from '../../core/services/trade.service';
+import { realisedPnlClass, realisedPnlLabel } from '../../core/utils/realised-pnl.util';
 import { tradeSidePillClass } from '../../core/utils/semantic-tone.util';
 import {
   TRADE_FILTER_FIELDS,
@@ -311,6 +312,8 @@ export class TradeCatalogComponent implements OnInit, OnDestroy {
   }
 
   sideClass = tradeSidePillClass;
+  realisedPnlLabel = realisedPnlLabel;
+  realisedPnlClass = realisedPnlClass;
 
   tradeUsername(t: TradeTransaction): string {
     const name = t.username?.trim();

@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { Observable, switchMap, takeWhile, timer } from 'rxjs';
+import { map, Observable, switchMap, takeWhile, timer } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   SubmitTradeRequest,
@@ -11,6 +11,7 @@ import {
   TradeListResponse,
   TradeTransaction,
 } from '../models/trade.model';
+import { normalizeTradeImportResponse } from '../utils/trade-import-normalize.util';
 
 const TERMINAL_TRADE_IMPORT_STATUSES: ReadonlySet<TradeImportStatus> = new Set([
   'COMPLETED',
@@ -69,7 +70,10 @@ export class TradeService {
   }
 
   getTradeImport(importId: string): Observable<TradeImportResponse> {
-    return this.http.get<TradeImportResponse>(`${this.base}/trades/imports/${importId}`);
+    const id = importId.trim();
+    return this.http
+      .get<TradeImportResponse>(`${this.base}/trades/imports/${id}`)
+      .pipe(map((response) => normalizeTradeImportResponse(response)!));
   }
 
   pollTradeImport(importId: string, intervalMs = 2000): Observable<TradeImportResponse> {

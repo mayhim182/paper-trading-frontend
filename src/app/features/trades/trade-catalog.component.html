@@ -212,6 +212,7 @@
                 <th>Side</th>
                 <th class="num">Qty</th>
                 <th class="num">Amount (₹)</th>
+                <th class="num">Realised P&amp;L (₹)</th>
                 <th>Time</th>
                 <th></th>
               </tr>
@@ -237,6 +238,11 @@
                   </td>
                   <td class="num">{{ formatQuantity(t.quantity) }}</td>
                   <td class="num amount-cell">{{ formatAmount(t.transactionAmount) }}</td>
+                  <td class="num pnl-cell">
+                    <span [class]="realisedPnlClass(t.realisedPnl, t.transactionType)">
+                      {{ realisedPnlLabel(t.realisedPnl, t.transactionType) }}
+                    </span>
+                  </td>
                   <td class="time-cell">{{ t.timestamp | date: 'medium' }}</td>
                   <td class="trades-row-actions">
                     <a

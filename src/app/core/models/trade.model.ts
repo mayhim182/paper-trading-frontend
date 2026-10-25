@@ -9,6 +9,8 @@ export interface TradeTransaction {
   transactionType: TradeSide;
   quantity: string;
   transactionAmount: string;
+  /** Set on SELL (proceeds minus cost basis); null on BUY. JSON may be string or number. */
+  realisedPnl: string | number | null;
   timestamp: string;
 }
 

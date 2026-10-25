@@ -9,7 +9,7 @@ import {
   PurseTransactionType,
 } from '../../core/models/purse.model';
 import { TradeTransaction } from '../../core/models/trade.model';
-import { UserDetail, UserRole } from '../../core/models/user.model';
+import { RealisedPnlSummaryResponse, UserDetail, UserRole } from '../../core/models/user.model';
 import { AssetService } from '../../core/services/asset.service';
 import { PurseService } from '../../core/services/purse.service';
 import { ReportService } from '../../core/services/report.service';
@@ -29,6 +29,7 @@ import {
   userStatusBadgeClass,
 } from '../../core/utils/semantic-tone.util';
 import { buildHoldingListOptions } from '../../core/utils/holding-list-query.util';
+import { realisedPnlClass, realisedPnlLabel } from '../../core/utils/realised-pnl.util';
 import { holdingSortSelectOptions, holdingSortsFromPreset } from './holding-list.ui';
 
 type Tab = 'overview' | 'purse' | 'holdings' | 'trades' | 'reports';
@@ -104,6 +105,7 @@ export class UserDetailComponent implements OnInit, OnDestroy {
 
   user = signal<UserDetail | null>(null);
   purseSummary = signal<PurseSummaryResponse | null>(null);
+  realisedPnlSummary = signal<RealisedPnlSummaryResponse | null>(null);
   purseTx = signal<PurseTransactionResponse[]>([]);
   holdings = signal<Holding[]>([]);
   holdingsLoading = signal(false);
@@ -245,6 +247,7 @@ export class UserDetailComponent implements OnInit, OnDestroy {
         this.loadPurse(id);
         this.loadHoldings(id);
         this.loadTrades(id);
+        this.loadRealisedPnlSummary(id);
       },
       error: () => {
         this.loading.set(false);
@@ -282,6 +285,9 @@ export class UserDetailComponent implements OnInit, OnDestroy {
 
   purseTypeClass = purseTypePillClass;
 
+  realisedPnlLabel = realisedPnlLabel;
+  realisedPnlClass = realisedPnlClass;
+
   tradeAssetOptions(): PtSelectOption[] {
     return this.assets().map((a) => ({
       value: a.assetId,
@@ -300,6 +306,13 @@ export class UserDetailComponent implements OnInit, OnDestroy {
         this.purseSummary.set(null);
         this.purseTx.set([]);
       },
+    });
+  }
+
+  loadRealisedPnlSummary(id: number): void {
+    this.usersApi.getRealisedPnlSummary(id).subscribe({
+      next: (summary) => this.realisedPnlSummary.set(summary),
+      error: () => this.realisedPnlSummary.set(null),
     });
   }
 
@@ -474,12 +487,16 @@ export class UserDetailComponent implements OnInit, OnDestroy {
         next: (tx) => {
           this.tradeSubmitting.set(false);
           const assetLabel = tx.assetName?.trim() || `asset #${tx.assetId}`;
-          this.showTradeSuccess(
-            `${tx.transactionType} ${tx.quantity} ${assetLabel} posted successfully. Total: ₹${this.formatMoney(tx.transactionAmount)}.`,
-          );
+          let successMsg = `${tx.transactionType} ${tx.quantity} ${assetLabel} posted successfully. Total: ₹${this.formatMoney(String(tx.transactionAmount))}.`;
+          const pnl = tx.realisedPnl;
+          if (tx.transactionType === 'SELL' && pnl != null && String(pnl).trim() !== '') {
+            successMsg += ` Realised P&L: ${realisedPnlLabel(pnl, 'SELL')}.`;
+          }
+          this.showTradeSuccess(successMsg);
           this.loadPurse(id);
           this.loadHoldings(id);
           this.loadTrades(id);
+          this.loadRealisedPnlSummary(id);
         },
         error: (err) => {
           this.tradeSubmitting.set(false);
