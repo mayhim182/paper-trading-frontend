@@ -36,6 +36,5 @@ export function userStatusBadgeClass(status: string | null | undefined): string 
 /** Asset catalog listing status */
 export function assetStatusBadgeClass(status: AssetStatus): string {
   if (status === 'ACTIVE') return 'pt-badge pt-badge-active';
-  if (status === 'DELISTED') return 'pt-badge pt-badge-delisted';
   return 'pt-badge pt-badge-inactive';
 }

@@ -48,8 +48,8 @@
       <li>Download the <strong>Excel template</strong> above and add one asset per row.</li>
       <li>Use only the <strong>first sheet</strong> in the workbook. Excel (.xlsx, .xls) and CSV are all accepted.</li>
       <li>
-        <strong>New symbols</strong> need name, type, price, and status. <strong>Existing symbols</strong> are updated when
-        you provide at least <code>asset_price</code> and/or <code>status</code> (name and type are ignored on update).
+        <strong>New symbols</strong> need name, type, and status. <strong>Existing symbols</strong> are updated when you
+        provide <code>status</code> (name and type are ignored on update).
       </li>
     </ol>
 
@@ -82,13 +82,8 @@
             <td>EQUITY</td>
           </tr>
           <tr>
-            <td><code>asset_price</code></td>
-            <td>Latest price (decimal). Required for new rows; optional on updates</td>
-            <td>2460.50</td>
-          </tr>
-          <tr>
             <td><code>status</code></td>
-            <td><strong>ACTIVE</strong> · <strong>INACTIVE</strong> · <strong>DELISTED</strong> (defaults to ACTIVE if blank on create)</td>
+            <td><strong>ACTIVE</strong> · <strong>INACTIVE</strong> (defaults to ACTIVE if blank on create)</td>
             <td>ACTIVE</td>
           </tr>
         </tbody>

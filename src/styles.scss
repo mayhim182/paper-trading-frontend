@@ -31,8 +31,8 @@
   --pt-tone-active-fg: #166534;
   --pt-tone-inactive-bg: #ffedd5;
   --pt-tone-inactive-fg: #c2410c;
-  --pt-tone-delisted-bg: #fee2e2;
-  --pt-tone-delisted-fg: #991b1b;
+  --pt-tone-archived-bg: #fee2e2;
+  --pt-tone-archived-fg: #991b1b;
   --pt-radius: 10px;
   --pt-shadow: 0 1px 3px rgb(15 23 42 / 8%), 0 8px 24px rgb(15 23 42 / 6%);
   --pt-font: 'DM Sans', system-ui, sans-serif;
@@ -128,8 +128,8 @@
   --pt-tone-active-fg: #86efac;
   --pt-tone-inactive-bg: rgb(194 65 12 / 28%);
   --pt-tone-inactive-fg: #fdba74;
-  --pt-tone-delisted-bg: rgb(127 29 29 / 35%);
-  --pt-tone-delisted-fg: #fca5a5;
+  --pt-tone-archived-bg: rgb(127 29 29 / 35%);
+  --pt-tone-archived-fg: #fca5a5;
   --pt-podium-first-bg: linear-gradient(180deg, rgb(37 99 235 / 15%) 0%, var(--pt-surface) 100%);
   --pt-podium-first-border: #475569;
   --pt-sidebar-surface: #070b10;
@@ -1215,10 +1215,9 @@ a {
   color: var(--pt-tone-inactive-fg);
 }
 
-.pt-badge-archived,
-.pt-badge-delisted {
-  background: var(--pt-tone-delisted-bg);
-  color: var(--pt-tone-delisted-fg);
+.pt-badge-archived {
+  background: var(--pt-tone-archived-bg);
+  color: var(--pt-tone-archived-fg);
 }
 
 .pt-pill {
@@ -1935,10 +1934,6 @@ a {
 .assets-page .type-option {
   background: #ede9fe;
   color: #6d28d9;
-}
-
-.assets-page .price-cell {
-  font-weight: 600;
 }
 
 .assets-page .edit-btn {

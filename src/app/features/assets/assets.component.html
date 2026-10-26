@@ -7,7 +7,7 @@
         <h1>Assets</h1>
         <p class="assets-lead">
           @if (activeTab() === 'catalog') {
-            Manage symbols, prices, and listing status for paper trading.
+            Manage symbols and listing status for paper trading.
           } @else if (activeTab() === 'import') {
             Upload a spreadsheet to create or update scrips in the background.
           } @else {
@@ -122,17 +122,6 @@
             [(ngModel)]="createModel.assetType"
             [options]="assetTypeOptions"
             placeholder="Choose type"
-          />
-        </label>
-        <label>
-          Price
-          <input
-            name="assetPrice"
-            type="number"
-            step="0.0001"
-            min="0.0001"
-            [(ngModel)]="createModel.assetPrice"
-            required
           />
         </label>
         <label>
@@ -351,7 +340,6 @@
                 <th>Symbol</th>
                 <th>Name</th>
                 <th>Type</th>
-                <th class="num">Price (₹)</th>
                 <th>Status</th>
                 <th></th>
               </tr>
@@ -367,7 +355,6 @@
                   <td>
                     <span [class]="typePillClass(a.assetType)">{{ a.assetType }}</span>
                   </td>
-                  <td class="num price-cell">{{ formatPrice(a.assetPrice) }}</td>
                   <td>
                     <span [class]="statusClass(a.status)">{{ a.status }}</span>
                   </td>
@@ -436,16 +423,6 @@
         </div>
       } @else {
         <div class="modal-body pt-form-grid">
-          <label>
-            Price (₹)
-            <input
-              name="patchPrice"
-              type="number"
-              step="0.0001"
-              min="0.0001"
-              [(ngModel)]="patchPrice"
-            />
-          </label>
           <label>
             Status
             <app-pt-select

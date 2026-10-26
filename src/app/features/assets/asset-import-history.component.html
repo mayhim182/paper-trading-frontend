@@ -137,7 +137,6 @@
                     <th>Symbol</th>
                     <th>Name</th>
                     <th>Type</th>
-                    <th>Price</th>
                     <th>Status</th>
                     <th>Outcome</th>
                     <th>Error</th>
@@ -150,7 +149,6 @@
                       <td>{{ row.assetIdentifierSymbol || '—' }}</td>
                       <td>{{ row.assetName || '—' }}</td>
                       <td>{{ row.assetType || '—' }}</td>
-                      <td>{{ row.assetPrice || '—' }}</td>
                       <td>{{ row.status || '—' }}</td>
                       <td>
                         <span [class]="rowStatusClass(row.rowStatus)">{{ row.rowStatus }}</span>

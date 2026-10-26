@@ -92,7 +92,6 @@ export class AssetsComponent implements OnInit, OnDestroy {
     assetIdentifierSymbol: '',
     assetName: '',
     assetType: 'EQUITY',
-    assetPrice: 0,
     status: 'ACTIVE',
   };
   createLoading = signal(false);
@@ -101,14 +100,13 @@ export class AssetsComponent implements OnInit, OnDestroy {
 
   editingId = signal<number | null>(null);
   editingAsset = signal<Asset | null>(null);
-  patchPrice = '';
   patchStatus: AssetStatus = 'ACTIVE';
   patchLoading = signal(false);
   patchError = signal<string | null>(null);
 
   readonly filterFields = ASSET_FILTER_FIELDS;
   readonly assetTypes: AssetType[] = ['EQUITY', 'FUTURE', 'OPTION'];
-  readonly assetStatuses: AssetStatus[] = ['ACTIVE', 'INACTIVE', 'DELISTED'];
+  readonly assetStatuses: AssetStatus[] = ['ACTIVE', 'INACTIVE'];
   readonly assetTypeOptions = assetTypeSelectOptions(this.assetTypes);
   readonly assetStatusOptions = assetStatusSelectOptions(this.assetStatuses);
   readonly filterFieldSelectOptions = ASSET_FILTER_FIELDS.map((f) => ({
@@ -121,8 +119,6 @@ export class AssetsComponent implements OnInit, OnDestroy {
     { id: 'symbol-desc', label: 'Symbol Z → A', field: 'assetIdentifierSymbol', direction: 'desc' },
     { id: 'name-asc', label: 'Name A → Z', field: 'assetName', direction: 'asc' },
     { id: 'name-desc', label: 'Name Z → A', field: 'assetName', direction: 'desc' },
-    { id: 'price-asc', label: 'Price low → high', field: 'assetPrice', direction: 'asc' },
-    { id: 'price-desc', label: 'Price high → low', field: 'assetPrice', direction: 'desc' },
     { id: 'status-asc', label: 'Status A → Z', field: 'status', direction: 'asc' },
   ];
 
@@ -318,9 +314,8 @@ export class AssetsComponent implements OnInit, OnDestroy {
   }
 
   create(): void {
-    const price = Number(this.createModel.assetPrice);
-    if (!this.createModel.assetIdentifierSymbol.trim() || !this.createModel.assetName.trim() || price <= 0) {
-      this.createError.set('Symbol, name, and a positive price are required.');
+    if (!this.createModel.assetIdentifierSymbol.trim() || !this.createModel.assetName.trim()) {
+      this.createError.set('Symbol and name are required.');
       return;
     }
     this.createLoading.set(true);
@@ -330,7 +325,6 @@ export class AssetsComponent implements OnInit, OnDestroy {
       assetIdentifierSymbol: this.createModel.assetIdentifierSymbol.trim(),
       assetName: this.createModel.assetName.trim(),
       assetType: this.createModel.assetType,
-      assetPrice: price,
       status: this.createModel.status,
     };
     this.assetApi.createAsset(body).subscribe({
@@ -341,7 +335,6 @@ export class AssetsComponent implements OnInit, OnDestroy {
           assetIdentifierSymbol: '',
           assetName: '',
           assetType: 'EQUITY',
-          assetPrice: 0,
           status: 'ACTIVE',
         };
         this.showCreateForm.set(false);
@@ -362,7 +355,6 @@ export class AssetsComponent implements OnInit, OnDestroy {
     this.assetApi.getAsset(asset.assetId).subscribe({
       next: (detail) => {
         this.editingAsset.set(detail);
-        this.patchPrice = String(detail.assetPrice);
         this.patchStatus = detail.status;
         this.patchLoading.set(false);
       },
@@ -383,14 +375,9 @@ export class AssetsComponent implements OnInit, OnDestroy {
   savePatch(): void {
     const id = this.editingId();
     if (id == null) return;
-    const price = Number(this.patchPrice);
-    if (!Number.isFinite(price) || price <= 0) {
-      this.patchError.set('Price must be a positive number.');
-      return;
-    }
     this.patchLoading.set(true);
     this.patchError.set(null);
-    this.assetApi.patchAsset(id, { assetPrice: price, status: this.patchStatus }).subscribe({
+    this.assetApi.patchAsset(id, { status: this.patchStatus }).subscribe({
       next: () => {
         this.patchLoading.set(false);
         this.cancelEdit();
@@ -409,13 +396,6 @@ export class AssetsComponent implements OnInit, OnDestroy {
     if (type === 'EQUITY') return 'type-pill type-equity';
     if (type === 'FUTURE') return 'type-pill type-future';
     return 'type-pill type-option';
-  }
-
-  formatPrice(value: number): string {
-    return new Intl.NumberFormat('en-IN', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 4,
-    }).format(value);
   }
 
   private newFilterRow(): FilterRowDraft {

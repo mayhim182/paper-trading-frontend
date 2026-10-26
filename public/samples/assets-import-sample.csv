@@ -1,4 +1,4 @@
-asset_identifier_symbol,asset_name,asset_type,asset_price,status
-RELIANCE,Reliance Industries Ltd,EQUITY,2460.50,ACTIVE
-TCS,Tata Consultancy Services,EQUITY,3200.00,ACTIVE
-NIFTY24OCTFUT,Nifty Oct 2024 Future,FUTURE,19850.00,ACTIVE
+asset_identifier_symbol,asset_name,asset_type,status
+RELIANCE,Reliance Industries Ltd,EQUITY,ACTIVE
+TCS,Tata Consultancy Services,EQUITY,ACTIVE
+NIFTY24OCTFUT,Nifty Oct 2024 Future,FUTURE,ACTIVE
