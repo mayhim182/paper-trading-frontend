@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { map, Observable, switchMap, takeWhile, timer } from 'rxjs';
+import { map, Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   SubmitTradeRequest,
@@ -11,6 +11,7 @@ import {
   TradeListResponse,
   TradeTransaction,
 } from '../models/trade.model';
+import { pollWithExponentialBackoff } from '../utils/import-poll.util';
 import { normalizeTradeImportResponse } from '../utils/trade-import-normalize.util';
 
 const TERMINAL_TRADE_IMPORT_STATUSES: ReadonlySet<TradeImportStatus> = new Set([
@@ -76,10 +77,11 @@ export class TradeService {
       .pipe(map((response) => normalizeTradeImportResponse(response)!));
   }
 
-  pollTradeImport(importId: string, intervalMs = 2000): Observable<TradeImportResponse> {
-    return timer(0, intervalMs).pipe(
-      switchMap(() => this.getTradeImport(importId)),
-      takeWhile((response) => !TERMINAL_TRADE_IMPORT_STATUSES.has(response.status), true),
+  pollTradeImport(importId: string): Observable<TradeImportResponse> {
+    const id = importId.trim();
+    return pollWithExponentialBackoff(
+      () => this.getTradeImport(id),
+      (response) => TERMINAL_TRADE_IMPORT_STATUSES.has(response.status),
     );
   }
 }

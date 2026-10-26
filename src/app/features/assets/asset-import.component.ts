@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, inject, OnDestroy, output, signal } from '@angular/core';
 import { AssetImportResponse } from '../../core/models/asset-import.model';
 import { AssetService } from '../../core/services/asset.service';
+import { resolveImportPollFailure } from '../../core/utils/import-poll.util';
 import {
   assetImportProgressPercent,
   assetImportStatusClass,
@@ -27,6 +28,7 @@ export class AssetImportComponent implements OnDestroy {
   uploading = signal(false);
   polling = signal(false);
   errorMessage = signal<string | null>(null);
+  pollNotice = signal<string | null>(null);
   importResult = signal<AssetImportResponse | null>(null);
 
   readonly progressPercent = assetImportProgressPercent;
@@ -54,6 +56,7 @@ export class AssetImportComponent implements OnDestroy {
     this.stopPolling();
     this.uploading.set(true);
     this.errorMessage.set(null);
+    this.pollNotice.set(null);
     this.importResult.set(null);
 
     this.assetApi.submitAssetImport(file).subscribe({
@@ -70,6 +73,7 @@ export class AssetImportComponent implements OnDestroy {
   }
 
   private startPolling(importId: string): void {
+    this.pollNotice.set(null);
     this.polling.set(true);
     this.pollSub = this.assetApi.pollAssetImport(importId).subscribe({
       next: (response) => {
@@ -80,12 +84,20 @@ export class AssetImportComponent implements OnDestroy {
           this.importFinished.emit(response.importId);
         }
       },
-      error: () => {
-        this.polling.set(false);
-        this.errorMessage.set('Could not refresh import status.');
-        this.stopPolling();
-      },
+      error: (err) => this.handlePollError(err),
     });
+  }
+
+  private handlePollError(err: unknown): void {
+    const { timedOut, message } = resolveImportPollFailure(err);
+    this.polling.set(false);
+    if (timedOut) {
+      this.pollNotice.set(message);
+      this.errorMessage.set(null);
+    } else {
+      this.errorMessage.set(message);
+    }
+    this.stopPolling();
   }
 
   private stopPolling(): void {

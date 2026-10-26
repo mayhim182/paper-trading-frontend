@@ -8,6 +8,7 @@ import {
   importFileValidationError,
 } from '../../core/utils/import-file.util';
 import { messageFromHttpError } from '../../core/utils/http-error.util';
+import { resolveImportPollFailure } from '../../core/utils/import-poll.util';
 import {
   formatImportJobStatus,
   formatImportRowStatus,
@@ -34,6 +35,7 @@ export class PurseImportComponent implements OnDestroy {
   uploading = signal(false);
   polling = signal(false);
   errorMessage = signal<string | null>(null);
+  pollNotice = signal<string | null>(null);
   importResult = signal<PurseImportResponse | null>(null);
 
   onFileChange(event: Event): void {
@@ -66,6 +68,7 @@ export class PurseImportComponent implements OnDestroy {
     this.stopPolling();
     this.uploading.set(true);
     this.errorMessage.set(null);
+    this.pollNotice.set(null);
     this.importResult.set(null);
 
     this.purse.submitImport(file!).subscribe({
@@ -104,6 +107,7 @@ export class PurseImportComponent implements OnDestroy {
   }
 
   private startPolling(importId: string): void {
+    this.pollNotice.set(null);
     this.polling.set(true);
     this.pollSub = this.purse.pollImport(importId).subscribe({
       next: (response) => {
@@ -114,12 +118,23 @@ export class PurseImportComponent implements OnDestroy {
           this.importFinished.emit(response.importId);
         }
       },
-      error: () => {
-        this.polling.set(false);
-        this.errorMessage.set('We could not refresh the processing status. Try reloading the page.');
-        this.stopPolling();
-      },
+      error: (err) => this.handlePollError(err),
     });
+  }
+
+  private handlePollError(err: unknown): void {
+    const { timedOut, message } = resolveImportPollFailure(
+      err,
+      'We could not refresh the processing status. Try reloading the page.',
+    );
+    this.polling.set(false);
+    if (timedOut) {
+      this.pollNotice.set(message);
+      this.errorMessage.set(null);
+    } else {
+      this.errorMessage.set(message);
+    }
+    this.stopPolling();
   }
 
   private stopPolling(): void {

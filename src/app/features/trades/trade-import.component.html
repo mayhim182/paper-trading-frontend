@@ -3,12 +3,16 @@
     <div class="upload-copy">
       <h3>Upload file</h3>
       <p class="pt-hint">
-        CSV — processed in background.<br />
-        Required columns: <code>username</code>, <code>asset_id</code>, <code>side</code>,
-        <code>quantity</code>, <code>price_per_asset</code>
+        Excel or CSV — trades are posted in the background.<br />
+        Use the template below; columns must match exactly.
       </p>
-      <p class="pt-hint">
-        <a href="/samples/trades-import-sample.csv" download>Download sample CSV</a>
+      <p class="pt-hint import-downloads">
+        <a class="pt-btn pt-btn-secondary import-download-btn" href="/samples/trades-import-sample.xlsx" download>
+          Download Excel template
+        </a>
+        <a class="pt-btn pt-btn-secondary import-download-btn" href="/samples/trades-import-sample.csv" download>
+          CSV version
+        </a>
       </p>
     </div>
     <div class="upload-actions">
@@ -17,7 +21,7 @@
           id="trade-import-file"
           class="file-input"
           type="file"
-          accept=".csv,text/csv"
+          accept=".csv,.xls,.xlsx,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
           (change)="onFileChange($event)"
         />
         <label for="trade-import-file" class="pt-btn pt-btn-secondary file-choose-btn">
@@ -38,8 +42,75 @@
     </div>
   </div>
 
+  <section class="pt-card import-guide" aria-labelledby="trade-import-guide-title">
+    <h2 id="trade-import-guide-title" class="import-guide__title">How to prepare your file</h2>
+    <ol class="import-guide__steps">
+      <li>Download the <strong>Excel template</strong> above and add one trade per row.</li>
+      <li>Use only the <strong>first sheet</strong> in the workbook. Excel (.xlsx, .xls) and CSV are all accepted.</li>
+      <li>
+        Each client must already be <strong>active</strong> with enough cash for buys. The asset must exist — use its
+        numeric <code>asset_id</code> from the Assets screen.
+      </li>
+    </ol>
+
+    <div class="import-guide__table-wrap">
+      <table class="import-guide__table pt-table">
+        <caption class="import-guide__caption">
+          Column headers must match the template exactly (copy from the template—do not retype).
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Column in file</th>
+            <th scope="col">What to enter</th>
+            <th scope="col">Example</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>username</code></td>
+            <td>Client login (use this <em>or</em> client number below)</td>
+            <td>client_a</td>
+          </tr>
+          <tr>
+            <td><code>user_id</code></td>
+            <td>Client number from the Users screen (optional if username is filled)</td>
+            <td>42</td>
+          </tr>
+          <tr>
+            <td><code>asset_id</code></td>
+            <td>Asset ID from the Assets catalog</td>
+            <td>1</td>
+          </tr>
+          <tr>
+            <td><code>side</code></td>
+            <td><strong>BUY</strong> or <strong>SELL</strong></td>
+            <td>BUY</td>
+          </tr>
+          <tr>
+            <td><code>quantity</code></td>
+            <td>Number of units traded (positive decimal)</td>
+            <td>10</td>
+          </tr>
+          <tr>
+            <td><code>price_per_asset</code></td>
+            <td>Execution price per unit (not total amount)</td>
+            <td>100.00</td>
+          </tr>
+          <tr>
+            <td><code>timestamp</code></td>
+            <td>Optional trade time in ISO-8601 UTC (e.g. <code>2024-10-01T10:30:00Z</code>); defaults to import time if omitted</td>
+            <td>2024-10-01T10:30:00Z</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
   @if (errorMessage()) {
     <p class="pt-error">{{ errorMessage() }}</p>
+  }
+  @if (pollNotice()) {
+    <p class="import-poll-notice" role="status">{{ pollNotice() }}</p>
   }
 
   @if (importResult(); as result) {

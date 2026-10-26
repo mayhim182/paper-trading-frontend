@@ -72,6 +72,10 @@
         }
       </header>
 
+      @if (detailPollNotice()) {
+        <p class="import-poll-notice" role="status">{{ detailPollNotice() }}</p>
+      }
+
       @if (detailLoading()) {
         <p class="pt-hint">Loading…</p>
       } @else if (!selectedImport()) {

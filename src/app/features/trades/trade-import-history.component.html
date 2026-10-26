@@ -75,6 +75,9 @@
       @if (detailError()) {
         <p class="pt-error">{{ detailError() }}</p>
       }
+      @if (detailPollNotice()) {
+        <p class="import-poll-notice" role="status">{{ detailPollNotice() }}</p>
+      }
 
       @if (!selectedImport() && !detailLoading()) {
         <p class="pt-hint">Select an import to view row-level results.</p>

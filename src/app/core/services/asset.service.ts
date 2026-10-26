@@ -1,6 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { forkJoin, map, Observable, of, switchMap, takeWhile, timer } from 'rxjs';
+import { forkJoin, map, Observable, of, switchMap } from 'rxjs';
+import { pollWithExponentialBackoff } from '../utils/import-poll.util';
 import { environment } from '../../../environments/environment';
 import {
   AssetImportListResponse,
@@ -103,10 +104,10 @@ export class AssetService {
     return this.http.get<AssetImportResponse>(`${this.base}/assets/imports/${importId}`);
   }
 
-  pollAssetImport(importId: string, intervalMs = 2000): Observable<AssetImportResponse> {
-    return timer(0, intervalMs).pipe(
-      switchMap(() => this.getAssetImport(importId)),
-      takeWhile((response) => !TERMINAL_ASSET_IMPORT_STATUSES.has(response.status), true),
+  pollAssetImport(importId: string): Observable<AssetImportResponse> {
+    return pollWithExponentialBackoff(
+      () => this.getAssetImport(importId),
+      (response) => TERMINAL_ASSET_IMPORT_STATUSES.has(response.status),
     );
   }
 }

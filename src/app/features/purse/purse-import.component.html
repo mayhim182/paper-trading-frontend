@@ -1,90 +1,115 @@
-<div class="pt-page">
-  <header class="pt-page-header">
-    <div>
-      <h1>Bulk cash adjustments</h1>
-      <p class="pt-lead">
-        Upload deposits and withdrawals for many clients at once. We post each line to the client’s cash balance and
-        show you which lines succeeded—fix any rejected rows in your file and upload again if needed.
+<section class="import-upload">
+  <div class="upload-card pt-card">
+    <div class="upload-copy">
+      <h3>Upload file</h3>
+      <p class="pt-hint">
+        Excel or CSV — cash-in and cash-out lines are posted in the background.<br />
+        Use the template below; columns must match exactly.
       </p>
-
-      <section class="import-guide" aria-labelledby="purse-import-guide-title">
-        <h2 id="purse-import-guide-title" class="import-guide__title">How to prepare your file</h2>
-        <ol class="import-guide__steps">
-          <li>Download the <strong>Excel template</strong> below and fill in one transaction per row.</li>
-          <li>Use only the <strong>first sheet</strong> in the workbook. Excel (.xlsx, .xls) and CSV are all accepted.</li>
-          <li>Each client must already be <strong>active</strong> in the system. Identify them by login name or client number.</li>
-        </ol>
-
-        <div class="import-guide__table-wrap">
-          <table class="import-guide__table">
-            <caption class="import-guide__caption">
-              Column headers must match the template exactly (copy from the template—do not retype).
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">Column in file</th>
-                <th scope="col">What to enter</th>
-                <th scope="col">Example</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><code>username</code></td>
-                <td>Client login (use this <em>or</em> client number below)</td>
-                <td>client_a</td>
-              </tr>
-              <tr>
-                <td><code>user_id</code></td>
-                <td>Client number from the Users screen (optional if username is filled)</td>
-                <td>42</td>
-              </tr>
-              <tr>
-                <td><code>transaction_type</code></td>
-                <td><strong>CASH_IN</strong> = money in (deposit) · <strong>CASH_OUT</strong> = money out (withdrawal)</td>
-                <td>CASH_IN</td>
-              </tr>
-              <tr>
-                <td><code>amount</code></td>
-                <td>Positive amount in account currency</td>
-                <td>10000.00</td>
-              </tr>
-              <tr>
-                <td><code>comment</code></td>
-                <td>Optional note (appears on the client’s cash statement)</td>
-                <td>Opening balance</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <p class="import-guide__downloads">
-          <a class="pt-btn pt-btn-secondary import-guide__download-btn" href="/samples/purse-import-sample.xlsx" download>
-            Download Excel template
-          </a>
-          <a class="import-guide__alt-link" href="/samples/purse-import-sample.csv" download>CSV version</a>
-        </p>
-      </section>
+      <p class="pt-hint import-downloads">
+        <a class="pt-btn pt-btn-secondary import-download-btn" href="/samples/purse-import-sample.xlsx" download>
+          Download Excel template
+        </a>
+        <a class="pt-btn pt-btn-secondary import-download-btn" href="/samples/purse-import-sample.csv" download>
+          CSV version
+        </a>
+      </p>
     </div>
-  </header>
+    <div class="upload-actions">
+      <div class="file-picker">
+        <input
+          id="purse-import-file"
+          class="file-input"
+          type="file"
+          [attr.accept]="importFileAccept"
+          (change)="onFileChange($event)"
+        />
+        <label for="purse-import-file" class="pt-btn pt-btn-secondary file-choose-btn">
+          Choose file
+        </label>
+        <span class="file-label" [class.is-empty]="!selectedFile()">
+          {{ selectedFile()?.name ?? 'No file selected' }}
+        </span>
+      </div>
+      <button
+        type="button"
+        class="pt-btn pt-btn-primary upload-btn"
+        [disabled]="uploading() || polling() || !selectedFile()"
+        (click)="upload()"
+      >
+        {{ uploading() ? 'Sending file…' : polling() ? 'Posting transactions…' : 'Upload and post' }}
+      </button>
+    </div>
+  </div>
 
-  <section class="pt-card upload-row">
-    <label class="upload-row__label">
-      <span class="upload-row__label-text">Select your file</span>
-      <input type="file" [attr.accept]="importFileAccept" (change)="onFileChange($event)" />
-    </label>
-    <button type="button" class="pt-btn pt-btn-primary" (click)="upload()" [disabled]="uploading() || polling()">
-      {{ uploading() ? 'Sending file…' : polling() ? 'Posting transactions…' : 'Upload and post' }}
-    </button>
+  <section class="pt-card import-guide" aria-labelledby="purse-import-guide-title">
+    <h2 id="purse-import-guide-title" class="import-guide__title">How to prepare your file</h2>
+    <ol class="import-guide__steps">
+      <li>Download the <strong>Excel template</strong> above and fill in one transaction per row.</li>
+      <li>Use only the <strong>first sheet</strong> in the workbook. Excel (.xlsx, .xls) and CSV are all accepted.</li>
+      <li>Each client must already be <strong>active</strong> in the system. Identify them by login name or client number.</li>
+    </ol>
+
+    <div class="import-guide__table-wrap">
+      <table class="import-guide__table pt-table">
+        <caption class="import-guide__caption">
+          Column headers must match the template exactly (copy from the template—do not retype).
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Column in file</th>
+            <th scope="col">What to enter</th>
+            <th scope="col">Example</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>username</code></td>
+            <td>Client login (use this <em>or</em> client number below)</td>
+            <td>client_a</td>
+          </tr>
+          <tr>
+            <td><code>user_id</code></td>
+            <td>Client number from the Users screen (optional if username is filled)</td>
+            <td>42</td>
+          </tr>
+          <tr>
+            <td><code>transaction_type</code></td>
+            <td><strong>CASH_IN</strong> = deposit · <strong>CASH_OUT</strong> = withdrawal</td>
+            <td>CASH_IN</td>
+          </tr>
+          <tr>
+            <td><code>amount</code></td>
+            <td>Positive amount in account currency</td>
+            <td>10000.00</td>
+          </tr>
+          <tr>
+            <td><code>comment</code></td>
+            <td>Optional note (appears on the client’s cash statement)</td>
+            <td>Opening balance</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </section>
 
   @if (errorMessage()) {
     <p class="pt-error">{{ errorMessage() }}</p>
   }
+  @if (pollNotice()) {
+    <p class="import-poll-notice" role="status">{{ pollNotice() }}</p>
+  }
 
   @if (importResult(); as result) {
     <section class="pt-card status-card">
-      <h2 class="status-card__heading">Upload results</h2>
-      <dl class="meta">
+      <header class="status-header">
+        <h3>Upload results</h3>
+        @if (polling()) {
+          <span class="live-indicator">Live</span>
+        }
+      </header>
+
+      <dl class="detail-meta">
         <div>
           <dt>Reference</dt>
           <dd><code>{{ result.importId }}</code></dd>
@@ -113,7 +138,7 @@
       }
 
       @if (result.summary && result.summary.totalRows > 0) {
-        <p class="summary">
+        <p class="summary-line">
           <strong>{{ result.summary.successRows }}</strong> posted ·
           <strong>{{ result.summary.failedRows }}</strong> need attention
         </p>
@@ -155,4 +180,4 @@
       }
     </section>
   }
-</div>
+</section>

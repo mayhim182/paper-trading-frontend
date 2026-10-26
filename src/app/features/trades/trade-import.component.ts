@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { TradeImportResponse } from '../../core/models/trade.model';
 import { TradeService } from '../../core/services/trade.service';
+import { resolveImportPollFailure } from '../../core/utils/import-poll.util';
 import {
   isTerminalTradeImportStatus,
   tradeImportProgressPercent,
@@ -28,6 +29,7 @@ export class TradeImportComponent implements OnDestroy {
   uploading = signal(false);
   polling = signal(false);
   errorMessage = signal<string | null>(null);
+  pollNotice = signal<string | null>(null);
   importResult = signal<TradeImportResponse | null>(null);
 
   readonly progressPercent = tradeImportProgressPercent;
@@ -55,6 +57,7 @@ export class TradeImportComponent implements OnDestroy {
     this.stopPolling();
     this.uploading.set(true);
     this.errorMessage.set(null);
+    this.pollNotice.set(null);
     this.importResult.set(null);
 
     this.tradeApi.submitTradeImport(file).subscribe({
@@ -71,6 +74,7 @@ export class TradeImportComponent implements OnDestroy {
   }
 
   private startPolling(importId: string): void {
+    this.pollNotice.set(null);
     this.polling.set(true);
     this.pollSub = this.tradeApi.pollTradeImport(importId).subscribe({
       next: (response) => {
@@ -81,12 +85,20 @@ export class TradeImportComponent implements OnDestroy {
           this.importFinished.emit(response.importId);
         }
       },
-      error: () => {
-        this.polling.set(false);
-        this.errorMessage.set('Could not refresh import status.');
-        this.stopPolling();
-      },
+      error: (err) => this.handlePollError(err),
     });
+  }
+
+  private handlePollError(err: unknown): void {
+    const { timedOut, message } = resolveImportPollFailure(err);
+    this.polling.set(false);
+    if (timedOut) {
+      this.pollNotice.set(message);
+      this.errorMessage.set(null);
+    } else {
+      this.errorMessage.set(message);
+    }
+    this.stopPolling();
   }
 
   private stopPolling(): void {

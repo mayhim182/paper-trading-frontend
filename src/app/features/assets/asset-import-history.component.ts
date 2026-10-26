@@ -6,6 +6,7 @@ import {
   AssetImportResponse,
 } from '../../core/models/asset-import.model';
 import { AssetService } from '../../core/services/asset.service';
+import { resolveImportPollFailure } from '../../core/utils/import-poll.util';
 import {
   assetImportProgressPercent,
   assetImportRowStatusClass,
@@ -36,6 +37,7 @@ export class AssetImportHistoryComponent implements OnInit, OnDestroy {
   detailLoading = signal(false);
   polling = signal(false);
   errorMessage = signal<string | null>(null);
+  detailPollNotice = signal<string | null>(null);
 
   readonly progressPercent = assetImportProgressPercent;
   readonly importStatusClass = assetImportStatusClass;
@@ -75,6 +77,7 @@ export class AssetImportHistoryComponent implements OnInit, OnDestroy {
     this.stopPolling();
     this.detailLoading.set(true);
     this.errorMessage.set(null);
+    this.detailPollNotice.set(null);
     this.assetApi.getAssetImport(importId).subscribe({
       next: (detail) => {
         this.selectedImport.set(detail);
@@ -95,6 +98,7 @@ export class AssetImportHistoryComponent implements OnInit, OnDestroy {
   }
 
   private startPolling(importId: string): void {
+    this.detailPollNotice.set(null);
     this.polling.set(true);
     this.pollSub = this.assetApi.pollAssetImport(importId).subscribe({
       next: (response) => {
@@ -105,12 +109,19 @@ export class AssetImportHistoryComponent implements OnInit, OnDestroy {
           this.loadHistory(this.historyPage());
         }
       },
-      error: () => {
-        this.polling.set(false);
-        this.errorMessage.set('Could not refresh import status.');
-        this.stopPolling();
-      },
+      error: (err) => this.handlePollError(err),
     });
+  }
+
+  private handlePollError(err: unknown): void {
+    const { timedOut, message } = resolveImportPollFailure(err);
+    this.polling.set(false);
+    if (timedOut) {
+      this.detailPollNotice.set(message);
+    } else {
+      this.errorMessage.set(message);
+    }
+    this.stopPolling();
   }
 
   private stopPolling(): void {

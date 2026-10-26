@@ -13,6 +13,7 @@ import { RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { TradeImportHistoryItem, TradeImportResponse } from '../../core/models/trade.model';
 import { TradeService } from '../../core/services/trade.service';
+import { resolveImportPollFailure } from '../../core/utils/import-poll.util';
 import { normalizeImportId } from '../../core/utils/trade-import-normalize.util';
 import {
   isTerminalTradeImportStatus,
@@ -45,6 +46,7 @@ export class TradeImportHistoryComponent implements OnInit, OnDestroy {
   selectedImport = signal<TradeImportResponse | null>(null);
   detailLoading = signal(false);
   detailError = signal<string | null>(null);
+  detailPollNotice = signal<string | null>(null);
   polling = signal(false);
   errorMessage = signal<string | null>(null);
 
@@ -161,6 +163,8 @@ export class TradeImportHistoryComponent implements OnInit, OnDestroy {
   }
 
   private startPolling(importId: string): void {
+    this.detailPollNotice.set(null);
+    this.detailError.set(null);
     this.polling.set(true);
     this.pollSub = this.tradeApi.pollTradeImport(importId).subscribe({
       next: (response) => {
@@ -171,12 +175,20 @@ export class TradeImportHistoryComponent implements OnInit, OnDestroy {
           this.loadHistory(this.historyPage());
         }
       },
-      error: () => {
-        this.polling.set(false);
-        this.errorMessage.set('Could not refresh import status.');
-        this.stopPolling();
-      },
+      error: (err) => this.handlePollError(err),
     });
+  }
+
+  private handlePollError(err: unknown): void {
+    const { timedOut, message } = resolveImportPollFailure(err);
+    this.polling.set(false);
+    if (timedOut) {
+      this.detailPollNotice.set(message);
+      this.detailError.set(null);
+    } else {
+      this.detailError.set(message);
+    }
+    this.stopPolling();
   }
 
   private stopPolling(): void {

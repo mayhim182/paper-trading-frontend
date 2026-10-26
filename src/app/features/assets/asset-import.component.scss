@@ -23,6 +23,60 @@
   min-width: 0;
 }
 
+.upload-copy .pt-hint {
+  margin: 0.35rem 0 0;
+}
+
+.upload-copy .import-downloads {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+  margin-top: 0.75rem;
+}
+
+.import-download-btn {
+  display: inline-flex;
+  text-decoration: none;
+}
+
+.import-guide__title {
+  margin: 0 0 0.65rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--pt-text-muted);
+}
+
+.import-guide__steps {
+  margin: 0 0 1rem;
+  padding-left: 1.25rem;
+  font-size: 0.95rem;
+  line-height: 1.55;
+}
+
+.import-guide__steps li {
+  margin-bottom: 0.4rem;
+}
+
+.import-guide__table-wrap {
+  overflow-x: auto;
+}
+
+.import-guide__caption {
+  caption-side: top;
+  text-align: left;
+  font-size: 0.85rem;
+  color: var(--pt-text-muted);
+  margin-bottom: 0.5rem;
+}
+
+.import-guide__table {
+  width: 100%;
+  font-size: 0.9rem;
+}
+
 .upload-actions {
   display: flex;
   flex-direction: column;

@@ -3,13 +3,16 @@
     <div class="upload-copy">
       <h3>Upload file</h3>
       <p class="pt-hint">
-        CSV, XLS, or XLSX — processed in background.<br />
-        Required columns:
-        <code>asset_identifier_symbol</code>, <code>asset_name</code>, <code>asset_type</code>,
-        <code>asset_price</code>, <code>status</code>.
+        Excel or CSV — assets are created or updated in the background.<br />
+        Use the template below; columns must match exactly.
       </p>
-      <p class="pt-hint">
-        <a href="/samples/assets-import-sample.csv" download>Download sample CSV</a>
+      <p class="pt-hint import-downloads">
+        <a class="pt-btn pt-btn-secondary import-download-btn" href="/samples/assets-import-sample.xlsx" download>
+          Download Excel template
+        </a>
+        <a class="pt-btn pt-btn-secondary import-download-btn" href="/samples/assets-import-sample.csv" download>
+          CSV version
+        </a>
       </p>
     </div>
     <div class="upload-actions">
@@ -39,8 +42,65 @@
     </div>
   </div>
 
+  <section class="pt-card import-guide" aria-labelledby="asset-import-guide-title">
+    <h2 id="asset-import-guide-title" class="import-guide__title">How to prepare your file</h2>
+    <ol class="import-guide__steps">
+      <li>Download the <strong>Excel template</strong> above and add one asset per row.</li>
+      <li>Use only the <strong>first sheet</strong> in the workbook. Excel (.xlsx, .xls) and CSV are all accepted.</li>
+      <li>
+        <strong>New symbols</strong> need name, type, price, and status. <strong>Existing symbols</strong> are updated when
+        you provide at least <code>asset_price</code> and/or <code>status</code> (name and type are ignored on update).
+      </li>
+    </ol>
+
+    <div class="import-guide__table-wrap">
+      <table class="import-guide__table pt-table">
+        <caption class="import-guide__caption">
+          Column headers must match the template exactly (copy from the template—do not retype).
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Column in file</th>
+            <th scope="col">What to enter</th>
+            <th scope="col">Example</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>asset_identifier_symbol</code></td>
+            <td>Unique trading symbol (used to match existing assets)</td>
+            <td>RELIANCE</td>
+          </tr>
+          <tr>
+            <td><code>asset_name</code></td>
+            <td>Display name (required when creating a new asset)</td>
+            <td>Reliance Industries Ltd</td>
+          </tr>
+          <tr>
+            <td><code>asset_type</code></td>
+            <td><strong>EQUITY</strong> · <strong>FUTURE</strong> · <strong>OPTION</strong></td>
+            <td>EQUITY</td>
+          </tr>
+          <tr>
+            <td><code>asset_price</code></td>
+            <td>Latest price (decimal). Required for new rows; optional on updates</td>
+            <td>2460.50</td>
+          </tr>
+          <tr>
+            <td><code>status</code></td>
+            <td><strong>ACTIVE</strong> · <strong>INACTIVE</strong> · <strong>DELISTED</strong> (defaults to ACTIVE if blank on create)</td>
+            <td>ACTIVE</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
   @if (errorMessage()) {
     <p class="pt-error">{{ errorMessage() }}</p>
+  }
+  @if (pollNotice()) {
+    <p class="import-poll-notice" role="status">{{ pollNotice() }}</p>
   }
 
   @if (importResult(); as result) {

@@ -1,6 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { forkJoin, Observable, switchMap, takeWhile, timer } from 'rxjs';
+import { forkJoin, Observable } from 'rxjs';
+import { pollWithExponentialBackoff } from '../utils/import-poll.util';
 import { environment } from '../../../environments/environment';
 import {
   PurseBalanceListOptions,
@@ -41,10 +42,10 @@ export class PurseService {
   }
 
   /** Poll until import reaches a terminal status (includes the final response). */
-  pollImport(importId: string, intervalMs = 2000): Observable<PurseImportResponse> {
-    return timer(0, intervalMs).pipe(
-      switchMap(() => this.getImport(importId)),
-      takeWhile((response) => !TERMINAL_IMPORT_STATUSES.has(response.status), true),
+  pollImport(importId: string): Observable<PurseImportResponse> {
+    return pollWithExponentialBackoff(
+      () => this.getImport(importId),
+      (response) => TERMINAL_IMPORT_STATUSES.has(response.status),
     );
   }
 
