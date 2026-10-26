@@ -34,6 +34,7 @@
   --pt-tone-archived-bg: #fee2e2;
   --pt-tone-archived-fg: #991b1b;
   --pt-radius: 10px;
+  --pt-page-max: 72rem;
   --pt-shadow: 0 1px 3px rgb(15 23 42 / 8%), 0 8px 24px rgb(15 23 42 / 6%);
   --pt-font: 'DM Sans', system-ui, sans-serif;
   --pt-accent-soft: #eff6ff;
@@ -220,7 +221,10 @@ a {
 }
 
 .pt-page {
-  max-width: 72rem;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--pt-page-max);
+  margin-inline: auto;
 }
 
 .pt-page--fill {
@@ -228,8 +232,10 @@ a {
   flex-direction: column;
   flex: 1 1 auto;
   min-height: 0;
+  box-sizing: border-box;
   width: 100%;
-  max-width: 72rem;
+  max-width: var(--pt-page-max);
+  margin-inline: auto;
 }
 
 .pt-page__pin {
@@ -600,7 +606,7 @@ a {
 
 .pt-select--toolbar .pt-select-trigger {
   min-height: 2rem;
-  padding: 0.35rem 0.15rem 0.35rem 0;
+  padding: 0.35rem 0.35rem 0.35rem 0;
   border: none;
   border-radius: 0;
   background: transparent;
@@ -679,11 +685,11 @@ a {
 }
 
 .catalog-toolbar .sort-control {
-  gap: 0.45rem;
-  padding: 0.2rem 0.55rem 0.2rem 0.65rem;
+  gap: 0.4rem;
+  padding: 0.2rem 0.5rem 0.2rem 0.55rem;
   flex: 0 0 auto;
   width: auto;
-  max-width: 14rem;
+  max-width: min(18.5rem, 100%);
 }
 
 .catalog-toolbar .filter-inline {
@@ -704,16 +710,24 @@ a {
 
 .catalog-toolbar .sort-icon {
   flex-shrink: 0;
-  font-size: 0.95rem;
-  line-height: 1;
-  color: var(--pt-text-muted);
+  display: inline-block;
+  width: 1rem;
+  height: 1rem;
+  font-size: 0;
+  line-height: 0;
+  overflow: hidden;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 15 5 5 5-5'/%3E%3Cpath d='m7 9 5-5 5 5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
 }
 
 .catalog-toolbar app-pt-select {
   display: block;
   flex: 0 0 auto;
   width: auto;
-  max-width: 10.5rem;
+  max-width: 12.5rem;
+  min-width: 0;
 }
 
 .catalog-toolbar .filter-inline .pt-select--toolbar,
@@ -724,10 +738,19 @@ a {
   max-width: 10.5rem;
 }
 
+.catalog-toolbar .sort-control .pt-select--toolbar {
+  max-width: 12.5rem;
+}
+
 .catalog-toolbar .pt-select--toolbar .pt-select-trigger {
   min-height: 1.95rem;
   padding-top: 0.3rem;
   padding-bottom: 0.3rem;
+  padding-right: 0.25rem;
+}
+
+.catalog-toolbar .pt-select--toolbar .pt-select-chevron {
+  flex-shrink: 0;
 }
 
 .catalog-toolbar .id-filter-form input {
@@ -4968,4 +4991,58 @@ a {
 
 :root[data-theme='dark'] .leaderboard-page .leaderboard-live-pill {
   background: rgb(30 58 138 / 22%);
+}
+
+/* Large desktops — use horizontal space without stretching awkwardly */
+@media (min-width: 1280px) {
+  :root {
+    --pt-page-max: 84rem;
+  }
+}
+
+@media (min-width: 1536px) {
+  :root {
+    --pt-page-max: 92rem;
+  }
+}
+
+@media (min-width: 1920px) {
+  :root {
+    --pt-page-max: 100rem;
+  }
+}
+
+@media (min-width: 1400px) {
+  .leaderboard-podium,
+  .leaderboard-spotlight-grid {
+    width: 100%;
+    max-width: 56rem;
+    margin-inline: auto;
+  }
+
+  .pt-page-header,
+  .assets-hero-top,
+  .users-hero-top,
+  .trades-hero-top,
+  .purse-hero-top,
+  .leaderboard-hero-top {
+    gap: 1.25rem 2rem;
+  }
+
+  .create-panel .create-fields,
+  .assets-page .create-fields {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    max-width: 52rem;
+  }
+}
+
+@media (min-width: 1800px) {
+  .pt-table {
+    font-size: 0.92rem;
+  }
+
+  .pt-table th,
+  .pt-table td {
+    padding: 0.65rem 0.85rem;
+  }
 }
