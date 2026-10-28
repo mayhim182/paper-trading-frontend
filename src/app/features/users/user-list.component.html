@@ -39,7 +39,7 @@
       <div>
         <h2 class="users-catalog-title">All users</h2>
         <p class="users-catalog-hint">
-          Paginated account directory with search, status filter, and sort. {{ pageSize }} per page.
+          Paginated account directory with search, filters, and sort. {{ pageSize }} per page.
         </p>
       </div>
     </div>
@@ -68,6 +68,32 @@
             (ngModelChange)="onStatusFilterChange()"
             [options]="statusFilterOptions"
             placeholder="All"
+          />
+        </label>
+
+        <label class="filter-inline filter-inline--brokerage">
+          <span class="filter-inline-label">Brokerage</span>
+          <app-pt-select
+            variant="toolbar"
+            name="filterBrokerageType"
+            [(ngModel)]="filterBrokerageType"
+            (ngModelChange)="onBrokerageFilterChange()"
+            [options]="brokerageTypeFilterOptions"
+            placeholder="All types"
+          />
+        </label>
+
+        <label class="min-balance-form">
+          <span class="filter-inline-label">Brokerage ≥</span>
+          <input
+            name="filterBrokerageMin"
+            type="number"
+            step="0.0001"
+            min="0"
+            [(ngModel)]="filterBrokerageMin"
+            (ngModelChange)="onBrokerageFilterChange()"
+            placeholder="Min"
+            aria-label="Minimum brokerage value"
           />
         </label>
 
@@ -128,6 +154,7 @@
               <th>Username</th>
               <th>Role</th>
               <th>Status</th>
+              <th>Brokerage</th>
               <th></th>
             </tr>
           </thead>
@@ -153,6 +180,12 @@
                 </td>
                 <td>
                   <span [class]="statusClass(u.status)">{{ u.status ?? '—' }}</span>
+                </td>
+                <td class="users-brokerage-cell">
+                  <span class="users-brokerage-type">{{ formatBrokerageType(u.brokerageType) }}</span>
+                  <span class="users-brokerage-value">{{
+                    formatBrokerage(u.brokerageType, u.brokerageValue)
+                  }}</span>
                 </td>
                 <td class="users-row-actions">
                   <a class="users-profile-btn" [routerLink]="['/users', u.userId]">View profile</a>

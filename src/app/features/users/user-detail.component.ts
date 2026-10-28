@@ -9,7 +9,7 @@ import {
   PurseTransactionType,
 } from '../../core/models/purse.model';
 import { TradeTransaction } from '../../core/models/trade.model';
-import { RealisedPnlSummaryResponse, UserDetail, UserRole } from '../../core/models/user.model';
+import { RealisedPnlSummaryResponse, BrokerageType, PatchUserRequest, UserDetail, UserRole } from '../../core/models/user.model';
 import { AssetService } from '../../core/services/asset.service';
 import { PurseService } from '../../core/services/purse.service';
 import { ReportService } from '../../core/services/report.service';
@@ -29,6 +29,11 @@ import {
   userStatusBadgeClass,
 } from '../../core/utils/semantic-tone.util';
 import { buildHoldingListOptions } from '../../core/utils/holding-list-query.util';
+import {
+  brokerageTypeLabel,
+  formatBrokerageValue,
+  validateBrokerageValue,
+} from '../../core/utils/brokerage.util';
 import { realisedPnlClass, realisedPnlLabel } from '../../core/utils/realised-pnl.util';
 import { holdingSortSelectOptions, holdingSortsFromPreset } from './holding-list.ui';
 
@@ -165,9 +170,14 @@ export class UserDetailComponent implements OnInit, OnDestroy {
   purseFormSuccess = signal<string | null>(null);
 
   statusPatch = signal(false);
+  brokeragePatchLoading = signal(false);
+  brokeragePatchError = signal<string | null>(null);
+  brokeragePatchSuccess = signal<string | null>(null);
+  brokerageEditValue: number | null = null;
 
   private purseSuccessDismissTimer: ReturnType<typeof setTimeout> | null = null;
   private tradeSuccessDismissTimer: ReturnType<typeof setTimeout> | null = null;
+  private brokerageSuccessDismissTimer: ReturnType<typeof setTimeout> | null = null;
   private holdingsFilterDebounceTimer: ReturnType<typeof setTimeout> | null = null;
 
   ngOnInit(): void {
@@ -184,6 +194,7 @@ export class UserDetailComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.clearPurseSuccessDismiss();
     this.clearTradeSuccessDismiss();
+    this.clearBrokerageSuccessDismiss();
     this.cancelHoldingsFilterDebounce();
   }
 
@@ -250,6 +261,9 @@ export class UserDetailComponent implements OnInit, OnDestroy {
     this.usersApi.getUser(id).subscribe({
       next: (u) => {
         this.user.set(u);
+        this.brokerageEditValue = u.brokerageValue;
+        this.brokeragePatchError.set(null);
+        this.clearBrokerageSuccessDismiss();
         this.loading.set(false);
         this.loadPurse(id);
         this.loadHoldings(id);
@@ -286,6 +300,58 @@ export class UserDetailComponent implements OnInit, OnDestroy {
     const num = Number(value);
     if (!Number.isFinite(num)) return value;
     return num.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  formatBrokerageType = brokerageTypeLabel;
+  formatBrokerage = formatBrokerageValue;
+
+  brokerageTypeUiLabel(u: UserDetail): string {
+    if (u.brokerageType === 'FIXED') {
+      return brokerageTypeLabel('FIXED');
+    }
+    return 'Percentage';
+  }
+
+  brokerageValueFieldLabel(u: UserDetail): string {
+    return u.brokerageType === 'FIXED' ? 'Brokerage amount (₹)' : 'Brokerage value (%)';
+  }
+
+  saveBrokerage(): void {
+    const u = this.user();
+    const id = this.userId();
+    if (!u || id == null || this.brokerageEditValue == null) return;
+
+    const value = Number(this.brokerageEditValue);
+    const effectiveType: BrokerageType =
+      u.brokerageType === 'FIXED' ? 'FIXED' : 'PERCENTAGE';
+    const validationError = validateBrokerageValue(effectiveType, value);
+    if (validationError) {
+      this.brokeragePatchError.set(validationError);
+      return;
+    }
+
+    const body: PatchUserRequest = { brokerageValue: value };
+    if (effectiveType === 'PERCENTAGE') {
+      body.brokerageType = 'PERCENTAGE';
+    }
+
+    this.brokeragePatchLoading.set(true);
+    this.brokeragePatchError.set(null);
+    this.clearBrokerageSuccessDismiss();
+    this.usersApi.patchUser(id, body).subscribe({
+      next: (updated) => {
+        this.user.set(updated);
+        this.brokerageEditValue = updated.brokerageValue;
+        this.brokeragePatchLoading.set(false);
+        this.showBrokerageSuccess(
+          `Brokerage saved: ${formatBrokerageValue(updated.brokerageType, updated.brokerageValue)} (${brokerageTypeLabel(updated.brokerageType)}).`,
+        );
+      },
+      error: (err) => {
+        this.brokeragePatchLoading.set(false);
+        this.brokeragePatchError.set(err.error?.message ?? 'Could not update brokerage.');
+      },
+    });
   }
 
   tradeSideClass = tradeSidePillClass;
@@ -399,6 +465,23 @@ export class UserDetailComponent implements OnInit, OnDestroy {
       this.tradeSuccessDismissTimer = null;
     }
     this.tradeFormSuccess.set(null);
+  }
+
+  private showBrokerageSuccess(message: string): void {
+    this.clearBrokerageSuccessDismiss();
+    this.brokeragePatchSuccess.set(message);
+    this.brokerageSuccessDismissTimer = setTimeout(() => {
+      this.brokeragePatchSuccess.set(null);
+      this.brokerageSuccessDismissTimer = null;
+    }, FORM_SUCCESS_DISMISS_MS);
+  }
+
+  private clearBrokerageSuccessDismiss(): void {
+    if (this.brokerageSuccessDismissTimer != null) {
+      clearTimeout(this.brokerageSuccessDismissTimer);
+      this.brokerageSuccessDismissTimer = null;
+    }
+    this.brokeragePatchSuccess.set(null);
   }
 
   onHoldingsAssetNameInput(): void {

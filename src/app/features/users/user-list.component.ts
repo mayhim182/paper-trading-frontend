@@ -2,6 +2,7 @@ import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import {
+  BrokerageType,
   UserListFilter,
   UserListSort,
   UserRole,
@@ -11,8 +12,13 @@ import { UserService } from '../../core/services/user.service';
 import { PtSelectComponent } from '../../core/components/pt-select.component';
 import {
   ACCOUNT_STATUS_FILTER_OPTIONS,
+  BROKERAGE_TYPE_FILTER_OPTIONS,
   sortPresetSelectOptions,
 } from '../../core/components/pt-select-options';
+import {
+  brokerageTypeLabel,
+  formatBrokerageValue,
+} from '../../core/utils/brokerage.util';
 import { userStatusBadgeClass } from '../../core/utils/semantic-tone.util';
 
 interface FilterChip {
@@ -28,6 +34,8 @@ interface SortPreset {
 }
 
 const QUICK_SEARCH_CHIP_KEY = 'quick-name';
+const BROKERAGE_TYPE_CHIP_KEY = 'brokerage-type';
+const BROKERAGE_MIN_CHIP_KEY = 'brokerage-min';
 const QUICK_SEARCH_DEBOUNCE_MS = 400;
 
 @Component({
@@ -55,9 +63,12 @@ export class UserListComponent implements OnInit, OnDestroy {
 
   quickSearch = '';
   filterStatus = '';
+  filterBrokerageType = '';
+  filterBrokerageMin = '';
   sortPresetId = 'default';
 
   readonly statusFilterOptions = ACCOUNT_STATUS_FILTER_OPTIONS;
+  readonly brokerageTypeFilterOptions = BROKERAGE_TYPE_FILTER_OPTIONS;
 
   readonly sortPresets: SortPreset[] = [
     { id: 'default', label: 'Registration (default)', field: '', direction: 'asc' },
@@ -68,6 +79,9 @@ export class UserListComponent implements OnInit, OnDestroy {
     { id: 'created-desc', label: 'Newest accounts', field: 'createdAt', direction: 'desc' },
     { id: 'created-asc', label: 'Oldest accounts', field: 'createdAt', direction: 'asc' },
     { id: 'status-asc', label: 'Status A → Z', field: 'status', direction: 'asc' },
+    { id: 'brokerageValue-desc', label: 'Brokerage high → low', field: 'brokerageValue', direction: 'desc' },
+    { id: 'brokerageValue-asc', label: 'Brokerage low → high', field: 'brokerageValue', direction: 'asc' },
+    { id: 'brokerageType-asc', label: 'Brokerage type A → Z', field: 'brokerageType', direction: 'asc' },
   ];
 
   ngOnInit(): void {
@@ -96,6 +110,13 @@ export class UserListComponent implements OnInit, OnDestroy {
     this.applyListQuery();
   }
 
+  onBrokerageFilterChange(): void {
+    this.applyListQuery();
+  }
+
+  formatBrokerageType = brokerageTypeLabel;
+  formatBrokerage = formatBrokerageValue;
+
   sortSelectOptions(): ReturnType<typeof sortPresetSelectOptions> {
     return sortPresetSelectOptions(this.sortPresets);
   }
@@ -122,6 +143,23 @@ export class UserListComponent implements OnInit, OnDestroy {
       });
     }
 
+    if (this.filterBrokerageType) {
+      filters.push({ field: 'brokerageType', operator: 'eq', value: this.filterBrokerageType });
+      chips.push({
+        key: BROKERAGE_TYPE_CHIP_KEY,
+        label: `Brokerage type is ${brokerageTypeLabel(this.filterBrokerageType as BrokerageType)}`,
+      });
+    }
+
+    const brokerageMin = this.filterBrokerageMin.trim();
+    if (brokerageMin) {
+      filters.push({ field: 'brokerageValue', operator: 'gte', value: brokerageMin });
+      chips.push({
+        key: BROKERAGE_MIN_CHIP_KEY,
+        label: `Brokerage ≥ ${brokerageMin}`,
+      });
+    }
+
     const preset = this.sortPresets.find((p) => p.id === this.sortPresetId) ?? this.sortPresets[0];
     const sorts: UserListSort[] = [];
     if (preset.field) {
@@ -139,6 +177,10 @@ export class UserListComponent implements OnInit, OnDestroy {
       this.quickSearch = '';
     } else if (key === 'status') {
       this.filterStatus = '';
+    } else if (key === BROKERAGE_TYPE_CHIP_KEY) {
+      this.filterBrokerageType = '';
+    } else if (key === BROKERAGE_MIN_CHIP_KEY) {
+      this.filterBrokerageMin = '';
     }
     this.applyListQuery();
   }
@@ -146,6 +188,8 @@ export class UserListComponent implements OnInit, OnDestroy {
   clearFilters(): void {
     this.quickSearch = '';
     this.filterStatus = '';
+    this.filterBrokerageType = '';
+    this.filterBrokerageMin = '';
     this.applyListQuery();
   }
 

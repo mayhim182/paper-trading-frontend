@@ -154,7 +154,62 @@
               <dt>Account status</dt>
               <dd><span [class]="statusClass(u.status)">{{ u.status }}</span></dd>
             </div>
+            <div class="ud-detail-tile">
+              <dt>Brokerage type</dt>
+              <dd>{{ formatBrokerageType(u.brokerageType) }}</dd>
+            </div>
+            <div class="ud-detail-tile">
+              <dt>Brokerage</dt>
+              <dd>{{ formatBrokerage(u.brokerageType, u.brokerageValue) }}</dd>
+            </div>
           </dl>
+        </section>
+
+        <section class="ud-panel ud-form-panel">
+          <header class="ud-panel-head">
+            <h2>Brokerage settings</h2>
+            <p>
+              @if (u.brokerageType === 'FIXED') {
+                This account uses fixed-amount brokerage (API-only type). You can update the amount below.
+              } @else {
+                Percentage brokerage applies to each trade. Fixed-amount type is not available in the UI yet.
+              }
+            </p>
+          </header>
+          @if (brokeragePatchError()) {
+            <p class="ud-inline-error">{{ brokeragePatchError() }}</p>
+          }
+          @if (brokeragePatchSuccess()) {
+            <p class="ud-inline-success" role="status">{{ brokeragePatchSuccess() }}</p>
+          }
+          <div class="ud-form-grid">
+            <label class="ud-field">
+              <span class="ud-field-label">Brokerage type</span>
+              <output class="ud-brokerage-type-readout">{{ brokerageTypeUiLabel(u) }}</output>
+            </label>
+            <label class="ud-field">
+              <span class="ud-field-label">{{ brokerageValueFieldLabel(u) }}</span>
+              <input
+                class="ud-input ud-input--amount"
+                type="number"
+                step="0.0001"
+                min="0"
+                [attr.max]="u.brokerageType === 'FIXED' ? null : 100"
+                name="brokerageEditValue"
+                [(ngModel)]="brokerageEditValue"
+              />
+            </label>
+            <div class="full ud-form-actions">
+              <button
+                type="button"
+                class="pt-btn pt-btn-primary"
+                [disabled]="brokeragePatchLoading()"
+                (click)="saveBrokerage()"
+              >
+                {{ brokeragePatchLoading() ? 'Saving…' : 'Save brokerage' }}
+              </button>
+            </div>
+          </div>
         </section>
       }
 

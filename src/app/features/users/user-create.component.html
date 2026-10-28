@@ -48,6 +48,23 @@
         placeholder="Choose status"
       />
     </label>
+    <label>
+      Brokerage type
+      <output class="brokerage-type-readout" aria-live="polite">{{ brokerageTypeLabel }}</output>
+      <span class="field-hint">Fixed-amount brokerage is not available in the UI yet.</span>
+    </label>
+    <label>
+      Brokerage value (%)
+      <input
+        name="brokerageValue"
+        type="number"
+        step="0.0001"
+        min="0"
+        max="100"
+        [(ngModel)]="model.brokerageValue"
+      />
+      <span class="field-hint">Share of each trade charged as brokerage (0–100). Defaults to 20% if omitted.</span>
+    </label>
 
     @if (errorMessage()) {
       <p class="pt-error full">{{ errorMessage() }}</p>

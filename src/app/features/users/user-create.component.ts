@@ -5,6 +5,7 @@ import { RegisterUserRequest } from '../../core/models/user.model';
 import { PtSelectComponent } from '../../core/components/pt-select.component';
 import { USER_STATUS_FORM_OPTIONS } from '../../core/components/pt-select-options';
 import { UserService } from '../../core/services/user.service';
+import { validateBrokerageValue } from '../../core/utils/brokerage.util';
 
 @Component({
   selector: 'app-user-create',
@@ -26,7 +27,12 @@ export class UserCreateComponent {
     contactNumber: '',
     email: '',
     status: 'active',
+    brokerageType: 'PERCENTAGE',
+    brokerageValue: 20,
   };
+
+  /** UI-only label; type is fixed to percentage until fixed brokerage is enabled. */
+  readonly brokerageTypeLabel = 'Percentage';
 
   readonly statusOptions = USER_STATUS_FORM_OPTIONS;
 
@@ -34,6 +40,21 @@ export class UserCreateComponent {
   errorMessage = signal<string | null>(null);
 
   submit(): void {
+    this.model.brokerageType = 'PERCENTAGE';
+
+    const rawValue = this.model.brokerageValue;
+    if (rawValue === null || rawValue === undefined || rawValue === ('' as unknown as number)) {
+      this.model.brokerageValue = undefined;
+    } else {
+      const value = Number(rawValue);
+      const validationError = validateBrokerageValue('PERCENTAGE', value);
+      if (validationError) {
+        this.errorMessage.set(validationError);
+        return;
+      }
+      this.model.brokerageValue = value;
+    }
+
     this.loading.set(true);
     this.errorMessage.set(null);
     this.usersApi.register(this.model).subscribe({

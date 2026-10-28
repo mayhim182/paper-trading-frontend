@@ -9,6 +9,12 @@ export const ACCOUNT_STATUS_FILTER_OPTIONS: PtSelectOption[] = [
   { value: 'archived', label: 'Archived' },
 ];
 
+/** List/catalog filters — percentage only until fixed brokerage is exposed in the UI. */
+export const BROKERAGE_TYPE_FILTER_OPTIONS: PtSelectOption[] = [
+  { value: '', label: 'All' },
+  { value: 'PERCENTAGE', label: 'Percentage' },
+];
+
 export const USER_STATUS_FORM_OPTIONS: PtSelectOption[] = [
   { value: 'active', label: 'Active' },
   { value: 'inactive', label: 'Inactive' },

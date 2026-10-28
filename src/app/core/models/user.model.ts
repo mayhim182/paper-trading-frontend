@@ -1,5 +1,6 @@
 export type UserRole = 'USER' | 'ADMIN';
 export type UserStatus = 'active' | 'inactive' | 'archived';
+export type BrokerageType = 'PERCENTAGE' | 'FIXED';
 
 export interface UserSummary {
   userId: number;
@@ -12,6 +13,8 @@ export interface UserSummary {
   dob: string | null;
   createdAt: string | null;
   status: UserStatus | null;
+  brokerageType: BrokerageType | null;
+  brokerageValue: number | null;
 }
 
 export interface UserListResponse {
@@ -30,7 +33,9 @@ export type UserListFilterField =
   | 'phoneNumber'
   | 'dob'
   | 'createdAt'
-  | 'status';
+  | 'status'
+  | 'brokerageType'
+  | 'brokerageValue';
 
 export type UserListStringFilterOperator = 'eq' | 'ne' | 'contains' | 'startsWith';
 
@@ -55,7 +60,9 @@ export type UserListSortField =
   | 'username'
   | 'dob'
   | 'createdAt'
-  | 'status';
+  | 'status'
+  | 'brokerageType'
+  | 'brokerageValue';
 
 export interface UserListSort {
   field: UserListSortField;
@@ -81,6 +88,8 @@ export interface UserDetail {
   phoneNumber: string | null;
   email: string | null;
   status: UserStatus;
+  brokerageType: BrokerageType;
+  brokerageValue: number;
 }
 
 export interface RealisedPnlSummaryResponse {
@@ -100,6 +109,8 @@ export interface RegisterUserRequest {
   contactNumber?: string;
   email?: string;
   status?: UserStatus;
+  brokerageType?: BrokerageType;
+  brokerageValue?: number;
 }
 
 export interface PatchUserRequest {
@@ -110,4 +121,6 @@ export interface PatchUserRequest {
   contactNumber?: string;
   email?: string;
   status?: UserStatus;
+  brokerageType?: BrokerageType;
+  brokerageValue?: number;
 }
