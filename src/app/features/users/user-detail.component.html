@@ -911,6 +911,47 @@
             }
           </section>
         }
+
+        @if (reportExecuted() && reportTotalElements() > 0) {
+          <section class="ud-panel ud-report-download-panel">
+            <header class="ud-panel-head">
+              <h2>Download PDF</h2>
+              <p>
+                Export {{ executedReportTitle() }} for {{ user()!.username }}. Choose this page only or every page
+                ({{ reportTotalElements() }} rows).
+              </p>
+            </header>
+            @if (reportPdfError()) {
+              <div class="ud-banner ud-banner-error ud-report-download-error">{{ reportPdfError() }}</div>
+            }
+            <div class="ud-report-download-actions">
+              <button
+                type="button"
+                class="pt-btn pt-btn-secondary"
+                [disabled]="reportPdfDownloading() || reportRunning()"
+                (click)="downloadReportPdf('current')"
+              >
+                @if (reportPdfDownloading()) {
+                  Preparing…
+                } @else {
+                  This page ({{ reportCurrentPageRowCount() }} rows)
+                }
+              </button>
+              <button
+                type="button"
+                class="pt-btn pt-btn-primary"
+                [disabled]="reportPdfDownloading() || reportRunning()"
+                (click)="downloadReportPdf('all')"
+              >
+                @if (reportPdfDownloading()) {
+                  Preparing…
+                } @else {
+                  All pages ({{ reportTotalElements() }} rows)
+                }
+              </button>
+            </div>
+          </section>
+        }
       }
     </div>
   } @else if (loading()) {

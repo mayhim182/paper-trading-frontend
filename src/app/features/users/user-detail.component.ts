@@ -2,6 +2,7 @@ import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { firstValueFrom, Observable } from 'rxjs';
 import { Asset } from '../../core/models/asset.model';
 import {
   PurseSummaryResponse,
@@ -35,6 +36,8 @@ import {
   validateBrokerageValue,
 } from '../../core/utils/brokerage.util';
 import { realisedPnlClass, realisedPnlLabel } from '../../core/utils/realised-pnl.util';
+import { buildUserReportTable, reportKindTitle } from '../../core/utils/user-report-table.util';
+import { PagedListResponse } from '../../core/models/report.model';
 import { holdingSortSelectOptions, holdingSortsFromPreset } from './holding-list.ui';
 
 type Tab = 'overview' | 'purse' | 'holdings' | 'trades' | 'reports';
@@ -138,6 +141,8 @@ export class UserDetailComponent implements OnInit, OnDestroy {
   reportExecuted = signal<UserReportKind | null>(null);
   reportRunning = signal(false);
   reportError = signal<string | null>(null);
+  reportPdfDownloading = signal(false);
+  reportPdfError = signal<string | null>(null);
   reportPurse = signal<PurseTransactionResponse[]>([]);
   reportTrades = signal<TradeTransaction[]>([]);
   reportRealisedPnl = signal<TradeTransaction[]>([]);
@@ -726,10 +731,141 @@ export class UserDetailComponent implements OnInit, OnDestroy {
     this.reportRunning.set(false);
   }
 
+  reportCurrentPageRowCount(): number {
+    const kind = this.reportExecuted();
+    if (kind === 'purse') return this.reportPurse().length;
+    if (kind === 'trades') return this.reportTrades().length;
+    if (kind === 'realisedPnl') return this.reportRealisedPnl().length;
+    if (kind === 'holdings') return this.reportHoldings().length;
+    return 0;
+  }
+
+  executedReportTitle(): string {
+    const kind = this.reportExecuted();
+    return kind ? reportKindTitle(kind) : 'Report';
+  }
+
+  async downloadReportPdf(scope: 'current' | 'all'): Promise<void> {
+    const kind = this.reportExecuted();
+    const id = this.userId();
+    const user = this.user();
+    if (!kind || id == null || !user) {
+      return;
+    }
+
+    this.reportPdfDownloading.set(true);
+    this.reportPdfError.set(null);
+
+    try {
+      let purse: PurseTransactionResponse[] = [];
+      let trades: TradeTransaction[] = [];
+      let realised: TradeTransaction[] = [];
+      let holdings: Holding[] = [];
+
+      if (scope === 'current') {
+        purse = this.reportPurse();
+        trades = this.reportTrades();
+        realised = this.reportRealisedPnl();
+        holdings = this.reportHoldings();
+      } else {
+        const rows = await this.fetchAllReportRows(kind, id);
+        if (kind === 'purse') purse = rows as PurseTransactionResponse[];
+        else if (kind === 'trades') trades = rows as TradeTransaction[];
+        else if (kind === 'realisedPnl') realised = rows as TradeTransaction[];
+        else holdings = rows as Holding[];
+      }
+
+      const { headers, rows: tableRows } = buildUserReportTable(
+        kind,
+        purse,
+        trades,
+        realised,
+        holdings,
+      );
+
+      const totalPages = this.reportTotalPages() || 1;
+      const scopeLabel =
+        scope === 'current'
+          ? `This page only (page ${this.reportPage() + 1} of ${totalPages})`
+          : `All pages (${this.reportTotalElements()} rows)`;
+
+      const { downloadUserReportPdf } = await import('../../core/utils/user-report-pdf.util');
+      downloadUserReportPdf(
+        {
+          title: reportKindTitle(kind),
+          username: user.username,
+          userId: id,
+          rangeLabel: this.reportPdfRangeLabel(kind),
+          scopeLabel,
+          generatedAt: new Date().toLocaleString('en-IN', {
+            dateStyle: 'medium',
+            timeStyle: 'short',
+          }),
+        },
+        headers,
+        tableRows,
+      );
+    } catch {
+      this.reportPdfError.set('Could not generate PDF. Try again.');
+    } finally {
+      this.reportPdfDownloading.set(false);
+    }
+  }
+
+  private reportPdfRangeLabel(kind: UserReportKind): string {
+    if (kind === 'holdings') {
+      return 'Snapshot — current open positions (date range not applied)';
+    }
+    const fromIso = datetimeLocalToIsoInstant(this.reportFromLocal);
+    const toIso = datetimeLocalToIsoInstant(this.reportToLocal);
+    if (!fromIso || !toIso) {
+      return 'Date range as selected in report';
+    }
+    const fmt: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'short' };
+    return `Range: ${new Date(fromIso).toLocaleString('en-IN', fmt)} – ${new Date(toIso).toLocaleString('en-IN', fmt)}`;
+  }
+
+  private async fetchAllReportRows(kind: UserReportKind, userId: number): Promise<unknown[]> {
+    const totalPages = this.reportTotalPages();
+    const all: unknown[] = [];
+    for (let page = 0; page < totalPages; page++) {
+      const res = await firstValueFrom(this.reportPageRequest$(userId, kind, page));
+      all.push(...res.content);
+    }
+    return all;
+  }
+
+  private reportPageRequest$(
+    userId: number,
+    kind: UserReportKind,
+    page: number,
+  ): Observable<
+    PagedListResponse<PurseTransactionResponse | TradeTransaction | Holding>
+  > {
+    const size = this.reportPageSize;
+    if (kind === 'purse') {
+      const fromIso = datetimeLocalToIsoInstant(this.reportFromLocal)!;
+      const toIso = datetimeLocalToIsoInstant(this.reportToLocal)!;
+      return this.reportApi.purseReport(userId, fromIso, toIso, page, size);
+    }
+    if (kind === 'trades') {
+      const fromIso = datetimeLocalToIsoInstant(this.reportFromLocal)!;
+      const toIso = datetimeLocalToIsoInstant(this.reportToLocal)!;
+      return this.reportApi.transactionReport(userId, fromIso, toIso, page, size);
+    }
+    if (kind === 'realisedPnl') {
+      const fromIso = datetimeLocalToIsoInstant(this.reportFromLocal)!;
+      const toIso = datetimeLocalToIsoInstant(this.reportToLocal)!;
+      return this.reportApi.realisedPnlReport(userId, fromIso, toIso, page, size);
+    }
+    return this.reportApi.holdingsReport(userId, this.reportHoldingsListOptions(page));
+  }
+
   private resetReportRunState(): void {
     this.reportExecuted.set(null);
     this.reportRunning.set(false);
     this.reportError.set(null);
+    this.reportPdfError.set(null);
     this.reportPurse.set([]);
     this.reportTrades.set([]);
     this.reportRealisedPnl.set([]);

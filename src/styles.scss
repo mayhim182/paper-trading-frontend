@@ -3086,6 +3086,16 @@ a {
   color: var(--pt-text-muted);
 }
 
+.user-detail-page .ud-report-download-panel .ud-report-download-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.user-detail-page .ud-report-download-error {
+  margin-bottom: 0.75rem;
+}
+
 .user-detail-page .ud-table th.num,
 .user-detail-page .ud-table td.num {
   text-align: right;
