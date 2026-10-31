@@ -6,7 +6,7 @@
         <p class="trades-eyebrow">Market activity</p>
         <h1>Trades</h1>
         <p class="trades-lead">
-          @if (activeTab() === 'catalog') {
+          @if (activeTab() === 'catalog' || !bulkImportEnabled) {
             Browse executions across all traders, or open a user’s Trades tab for entries and history.
           } @else if (activeTab() === 'import') {
             Upload a CSV to record trades in the background.
@@ -52,22 +52,24 @@
     >
       Catalog
     </button>
-    <button
-      type="button"
-      class="trades-tab"
-      [class.active]="activeTab() === 'import'"
-      (click)="setTab('import')"
-    >
-      Bulk import
-    </button>
-    <button
-      type="button"
-      class="trades-tab"
-      [class.active]="activeTab() === 'history'"
-      (click)="setTab('history')"
-    >
-      Import history
-    </button>
+    @if (bulkImportEnabled) {
+      <button
+        type="button"
+        class="trades-tab"
+        [class.active]="activeTab() === 'import'"
+        (click)="setTab('import')"
+      >
+        Bulk import
+      </button>
+      <button
+        type="button"
+        class="trades-tab"
+        [class.active]="activeTab() === 'history'"
+        (click)="setTab('history')"
+      >
+        Import history
+      </button>
+    }
   </nav>
   </div>
 
@@ -76,11 +78,11 @@
     <app-trade-catalog (statsChange)="onCatalogStats($event)" />
   }
 
-  @if (activeTab() === 'import') {
+  @if (bulkImportEnabled && activeTab() === 'import') {
     <app-trade-import (importFinished)="onImportFinished($event)" />
   }
 
-  @if (activeTab() === 'history') {
+  @if (bulkImportEnabled && activeTab() === 'history') {
     <app-trade-import-history [focusImportId]="historyFocusImportId()" />
   }
   </div>

@@ -6,7 +6,7 @@
         <p class="purse-eyebrow">Cash & ledger</p>
         <h1>Purse</h1>
         <p class="purse-lead">
-          @if (activeTab() === 'catalog') {
+          @if (activeTab() === 'catalog' || !bulkImportEnabled) {
             Browse purse balances with search and sort, then open purse actions for deposits, withdrawals, and ledger history.
           } @else if (activeTab() === 'import') {
             Upload a CSV to post cash-in or cash-out entries in the background.
@@ -48,22 +48,24 @@
     >
       Catalog
     </button>
-    <button
-      type="button"
-      class="purse-tab"
-      [class.active]="activeTab() === 'import'"
-      (click)="setTab('import')"
-    >
-      Bulk import
-    </button>
-    <button
-      type="button"
-      class="purse-tab"
-      [class.active]="activeTab() === 'history'"
-      (click)="setTab('history')"
-    >
-      Import history
-    </button>
+    @if (bulkImportEnabled) {
+      <button
+        type="button"
+        class="purse-tab"
+        [class.active]="activeTab() === 'import'"
+        (click)="setTab('import')"
+      >
+        Bulk import
+      </button>
+      <button
+        type="button"
+        class="purse-tab"
+        [class.active]="activeTab() === 'history'"
+        (click)="setTab('history')"
+      >
+        Import history
+      </button>
+    }
   </nav>
   </div>
 
@@ -72,11 +74,11 @@
     <app-purse-catalog (statsChange)="onCatalogStats($event)" />
   }
 
-  @if (activeTab() === 'import') {
+  @if (bulkImportEnabled && activeTab() === 'import') {
     <app-purse-import (importFinished)="onImportFinished($event)" />
   }
 
-  @if (activeTab() === 'history') {
+  @if (bulkImportEnabled && activeTab() === 'history') {
     <app-purse-import-history [focusImportId]="historyFocusImportId()" />
   }
   </div>

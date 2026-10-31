@@ -16,6 +16,7 @@ import {
   TradeTransaction,
 } from '../../core/models/trade.model';
 import { TradeService } from '../../core/services/trade.service';
+import { featureFlags } from '../../core/config/feature-flags.config';
 import { realisedPnlClass, realisedPnlLabel } from '../../core/utils/realised-pnl.util';
 import { tradeSidePillClass } from '../../core/utils/semantic-tone.util';
 import {
@@ -74,6 +75,7 @@ export class TradeCatalogComponent implements OnInit, OnDestroy {
   private quickFilterDebounceTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly statsChange = output<TradeCatalogStats>();
+  readonly bulkImportEnabled = featureFlags.tradesBulkImport;
 
   loading = signal(true);
   errorMessage = signal<string | null>(null);

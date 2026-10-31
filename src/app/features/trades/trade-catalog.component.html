@@ -199,7 +199,11 @@
             <button type="button" class="pt-btn pt-btn-secondary" (click)="clearFilters()">Clear filters</button>
           } @else {
             <p class="trades-empty-title">No trades yet</p>
-            <p class="pt-hint">Record trades from a user profile or switch to the Bulk import tab above.</p>
+            @if (bulkImportEnabled) {
+              <p class="pt-hint">Record trades from a user profile or switch to the Bulk import tab above.</p>
+            } @else {
+              <p class="pt-hint">Record trades from a user profile.</p>
+            }
           }
         </div>
       } @else {
