@@ -10,7 +10,14 @@ import {
   PurseTransactionType,
 } from '../../core/models/purse.model';
 import { TradeTransaction } from '../../core/models/trade.model';
-import { RealisedPnlSummaryResponse, BrokerageType, PatchUserRequest, UserDetail, UserRole } from '../../core/models/user.model';
+import {
+  RealisedPnlSummaryResponse,
+  BrokerageType,
+  PatchUserRequest,
+  UnrealisedPnlSummary,
+  UserDetail,
+  UserRole,
+} from '../../core/models/user.model';
 import { AssetService } from '../../core/services/asset.service';
 import { PurseService } from '../../core/services/purse.service';
 import { ReportService } from '../../core/services/report.service';
@@ -29,16 +36,26 @@ import {
   tradeSidePillClass,
   userStatusBadgeClass,
 } from '../../core/utils/semantic-tone.util';
-import { buildHoldingListOptions } from '../../core/utils/holding-list-query.util';
+import { buildHoldingListOptions, HoldingPnlFilter } from '../../core/utils/holding-list-query.util';
+import { formatAssetPrice, formatOptionalMoney, formatPriceAsOf } from '../../core/utils/price.util';
 import {
   brokerageTypeLabel,
   formatBrokerageValue,
   validateBrokerageValue,
 } from '../../core/utils/brokerage.util';
-import { realisedPnlClass, realisedPnlLabel } from '../../core/utils/realised-pnl.util';
+import {
+  realisedPnlClass,
+  realisedPnlLabel,
+  signedPnlClass,
+  signedPnlLabel,
+} from '../../core/utils/realised-pnl.util';
 import { buildUserReportTable, reportKindTitle } from '../../core/utils/user-report-table.util';
 import { PagedListResponse } from '../../core/models/report.model';
-import { holdingSortSelectOptions, holdingSortsFromPreset } from './holding-list.ui';
+import {
+  holdingPnlFilterSelectOptions,
+  holdingSortSelectOptions,
+  holdingSortsFromPreset,
+} from './holding-list.ui';
 
 type Tab = 'overview' | 'purse' | 'holdings' | 'trades' | 'reports';
 type UserReportKind = 'purse' | 'trades' | 'realisedPnl' | 'holdings';
@@ -120,6 +137,8 @@ export class UserDetailComponent implements OnInit, OnDestroy {
   user = signal<UserDetail | null>(null);
   purseSummary = signal<PurseSummaryResponse | null>(null);
   realisedPnlSummary = signal<RealisedPnlSummaryResponse | null>(null);
+  /** Kept apart from user(): only GET /users/{id} returns it, not the create/patch responses. */
+  unrealisedPnlSummary = signal<UnrealisedPnlSummary | null>(null);
   purseTx = signal<PurseTransactionResponse[]>([]);
   holdings = signal<Holding[]>([]);
   holdingsLoading = signal(false);
@@ -129,7 +148,9 @@ export class UserDetailComponent implements OnInit, OnDestroy {
   readonly holdingsPageSize = 20;
   holdingsAssetName = '';
   holdingsSortPresetId = 'default';
+  holdingsPnlFilter: HoldingPnlFilter = 'all';
   readonly holdingSortOptions = holdingSortSelectOptions();
+  readonly holdingPnlFilterOptions = holdingPnlFilterSelectOptions();
   trades = signal<TradeTransaction[]>([]);
   assets = signal<Asset[]>([]);
   assetsLoading = signal(false);
@@ -266,6 +287,7 @@ export class UserDetailComponent implements OnInit, OnDestroy {
     this.usersApi.getUser(id).subscribe({
       next: (u) => {
         this.user.set(u);
+        this.unrealisedPnlSummary.set(u.unrealisedPnlSummary ?? null);
         this.brokerageEditValue = u.brokerageValue;
         this.brokeragePatchError.set(null);
         this.clearBrokerageSuccessDismiss();
@@ -394,6 +416,20 @@ export class UserDetailComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** Re-reads only the unrealised summary (e.g. after a trade changed holdings); other user fields are untouched. */
+  loadUnrealisedPnlSummary(id: number): void {
+    this.usersApi.getUser(id).subscribe({
+      next: (u) => this.unrealisedPnlSummary.set(u.unrealisedPnlSummary ?? null),
+      error: () => this.unrealisedPnlSummary.set(null),
+    });
+  }
+
+  signedPnlLabel = signedPnlLabel;
+  signedPnlClass = signedPnlClass;
+  formatPrice = formatAssetPrice;
+  formatOptionalMoney = formatOptionalMoney;
+  formatPriceAsOf = formatPriceAsOf;
+
   submitPurseTransaction(): void {
     const id = this.userId();
     if (!id || !this.user()) return;
@@ -507,6 +543,14 @@ export class UserDetailComponent implements OnInit, OnDestroy {
     }
   }
 
+  onHoldingsPnlFilterChange(): void {
+    this.onHoldingsSortChange();
+  }
+
+  holdingsFilterActive(): boolean {
+    return !!this.holdingsAssetName.trim() || this.holdingsPnlFilter !== 'all';
+  }
+
   applyHoldingsFilters(): void {
     const id = this.userId();
     if (id) {
@@ -592,6 +636,7 @@ export class UserDetailComponent implements OnInit, OnDestroy {
           this.loadHoldings(id);
           this.loadTrades(id);
           this.loadRealisedPnlSummary(id);
+          this.loadUnrealisedPnlSummary(id);
         },
         error: (err) => {
           this.tradeSubmitting.set(false);
@@ -878,6 +923,7 @@ export class UserDetailComponent implements OnInit, OnDestroy {
   private holdingsListOptions(page: number) {
     return buildHoldingListOptions(page, this.holdingsPageSize, {
       assetNameContains: this.holdingsAssetName,
+      unrealisedPnl: this.holdingsPnlFilter,
       sorts: holdingSortsFromPreset(this.holdingsSortPresetId),
     });
   }

@@ -138,6 +138,7 @@
                     <th>Name</th>
                     <th>Type</th>
                     <th>Status</th>
+                    <th>Price</th>
                     <th>Outcome</th>
                     <th>Error</th>
                   </tr>
@@ -150,6 +151,7 @@
                       <td>{{ row.assetName || '—' }}</td>
                       <td>{{ row.assetType || '—' }}</td>
                       <td>{{ row.status || '—' }}</td>
+                      <td>{{ row.assetPrice || '—' }}</td>
                       <td>
                         <span [class]="rowStatusClass(row.rowStatus)">{{ row.rowStatus }}</span>
                       </td>

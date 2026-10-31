@@ -28,6 +28,8 @@ const TERMINAL_ASSET_IMPORT_STATUSES: ReadonlySet<AssetImportStatus> = new Set([
 /** Backend asset list page size cap (see paper-trade.asset-list.max-page-size). */
 const ASSET_LIST_MAX_PAGE_SIZE = 100;
 
+export type AssetExportFormat = 'xlsx' | 'csv';
+
 @Injectable({ providedIn: 'root' })
 export class AssetService {
   private readonly base = `${environment.apiBaseUrl}`;
@@ -87,6 +89,12 @@ export class AssetService {
   listHoldings(userId: number, options: HoldingListOptions = {}): Observable<HoldingListResponse> {
     const params = holdingListHttpParams(options);
     return this.http.get<HoldingListResponse>(`${this.base}/users/${userId}/holdings`, { params });
+  }
+
+  /** Whole catalog in the import file layout, so it can be edited and re-uploaded as-is. */
+  exportAssets(format: AssetExportFormat): Observable<Blob> {
+    const params = new HttpParams().set('format', format);
+    return this.http.get(`${this.base}/assets/export`, { params, responseType: 'blob' });
   }
 
   submitAssetImport(file: File): Observable<AssetImportResponse> {

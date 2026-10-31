@@ -24,6 +24,7 @@ export interface AssetImportRowOutcome {
   assetName: string;
   assetType: string;
   status: string;
+  assetPrice: string | null;
   rowStatus: AssetImportRowStatus;
   assetId: number | null;
   error: string | null;

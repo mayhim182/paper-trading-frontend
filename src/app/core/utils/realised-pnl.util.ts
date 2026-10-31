@@ -22,6 +22,18 @@ export function realisedPnlLabel(value: RealisedPnlValue, side: TradeSide): stri
   if (side === 'BUY') {
     return '—';
   }
+  return signedPnlLabel(value);
+}
+
+export function realisedPnlClass(value: RealisedPnlValue, side: TradeSide): string {
+  if (side === 'BUY') {
+    return 'pt-pnl-na';
+  }
+  return signedPnlClass(value);
+}
+
+/** Signed ₹ amount for any P&L (realised or unrealised); em dash when missing (e.g. unpriced holding). */
+export function signedPnlLabel(value: RealisedPnlValue): string {
   const formatted = formatRealisedPnlAmount(value);
   if (formatted == null) {
     return '—';
@@ -36,8 +48,8 @@ export function realisedPnlLabel(value: RealisedPnlValue, side: TradeSide): stri
   return `₹${formatted}`;
 }
 
-export function realisedPnlClass(value: RealisedPnlValue, side: TradeSide): string {
-  if (side === 'BUY') {
+export function signedPnlClass(value: RealisedPnlValue): string {
+  if (value == null || String(value).trim() === '') {
     return 'pt-pnl-na';
   }
   const n = Number(value);

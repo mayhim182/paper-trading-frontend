@@ -1984,6 +1984,10 @@ a {
   color: #6d28d9;
 }
 
+.assets-page .price-cell {
+  font-weight: 600;
+}
+
 .assets-page .edit-btn {
   padding: 0.35rem 0.75rem;
   border: 1px solid var(--pt-border);
@@ -2701,6 +2705,21 @@ a {
   font-size: 1.15rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+}
+
+/* "as per <price time>" under unrealised P&L: prices are set manually, never real-time */
+.user-detail-page .ud-stat-note {
+  margin: 0.15rem 0 0;
+  font-size: 0.7rem;
+  color: var(--pt-text-muted);
+}
+
+.user-detail-page .ud-unrealised-strip {
+  margin-bottom: 0.5rem;
+}
+
+.user-detail-page .ud-unrealised-note {
+  margin: 0 0 0.9rem;
 }
 
 .user-detail-page .ud-tabs {

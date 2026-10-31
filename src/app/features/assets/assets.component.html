@@ -7,7 +7,7 @@
         <h1>Assets</h1>
         <p class="assets-lead">
           @if (activeTab() === 'catalog') {
-            Manage symbols and listing status for paper trading.
+            Manage symbols, prices, and listing status for paper trading. Prices drive unrealised P&amp;L.
           } @else if (activeTab() === 'import') {
             Upload a spreadsheet to create or update scrips in the background.
           } @else {
@@ -131,6 +131,17 @@
             [(ngModel)]="createModel.status"
             [options]="assetStatusOptions"
             placeholder="Choose status"
+          />
+        </label>
+        <label>
+          Price (₹, optional)
+          <input
+            name="createPrice"
+            type="number"
+            step="0.0001"
+            min="0.0001"
+            [(ngModel)]="createPrice"
+            placeholder="e.g. 2460.50"
           />
         </label>
       </div>
@@ -340,6 +351,8 @@
                 <th>Symbol</th>
                 <th>Name</th>
                 <th>Type</th>
+                <th class="num">Price (₹)</th>
+                <th>Price as of</th>
                 <th>Status</th>
                 <th></th>
               </tr>
@@ -355,6 +368,8 @@
                   <td>
                     <span [class]="typePillClass(a.assetType)">{{ a.assetType }}</span>
                   </td>
+                  <td class="num price-cell">{{ formatPrice(a.assetPrice) }}</td>
+                  <td class="muted">{{ formatPriceAsOf(a.priceUpdatedAt) ?? 'Not priced' }}</td>
                   <td>
                     <span [class]="statusClass(a.status)">{{ a.status }}</span>
                   </td>
@@ -431,6 +446,25 @@
               [options]="assetStatusOptions"
               placeholder="Choose status"
             />
+          </label>
+          <label>
+            Price (₹)
+            <input
+              name="patchPrice"
+              type="number"
+              step="0.0001"
+              min="0.0001"
+              [(ngModel)]="patchPrice"
+              (ngModelChange)="patchPriceTouched = true"
+              placeholder="Not priced yet"
+            />
+            <span class="pt-hint">
+              @if (editingAsset()?.priceUpdatedAt; as priceAt) {
+                Last updated {{ formatPriceAsOf(priceAt) }}. Saving a price stamps it as of now.
+              } @else {
+                No price yet. Holdings of this asset show no unrealised P&amp;L until one is set.
+              }
+            </span>
           </label>
         </div>
         @if (patchError()) {

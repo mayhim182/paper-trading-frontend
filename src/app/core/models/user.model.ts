@@ -90,6 +90,21 @@ export interface UserDetail {
   status: UserStatus;
   brokerageType: BrokerageType;
   brokerageValue: number;
+  /** Only returned by GET /users/{id}; create/patch responses omit it. */
+  unrealisedPnlSummary?: UnrealisedPnlSummary | null;
+}
+
+/**
+ * Consolidated unrealised P&L over priced holdings. Amounts are null when every holding is unpriced.
+ * priceAsOf is the oldest price timestamp among priced holdings (figures are at least that stale).
+ */
+export interface UnrealisedPnlSummary {
+  investedAmount: string | number | null;
+  currentValue: string | number | null;
+  unrealisedPnl: string | number | null;
+  priceAsOf: string | null;
+  pricedHoldingCount: number;
+  unpricedHoldingCount: number;
 }
 
 export interface RealisedPnlSummaryResponse {

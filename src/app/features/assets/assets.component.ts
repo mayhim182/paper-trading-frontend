@@ -10,6 +10,7 @@ import {
   AssetStatus,
   AssetType,
   CreateAssetRequest,
+  PatchAssetRequest,
 } from '../../core/models/asset.model';
 import { PtSelectComponent } from '../../core/components/pt-select.component';
 import {
@@ -20,6 +21,11 @@ import {
 } from '../../core/components/pt-select-options';
 import { AssetService } from '../../core/services/asset.service';
 import { assetStatusBadgeClass } from '../../core/utils/semantic-tone.util';
+import {
+  formatAssetPrice,
+  formatPriceAsOf,
+  validateOptionalAssetPrice,
+} from '../../core/utils/price.util';
 import { AssetImportHistoryComponent } from './asset-import-history.component';
 import { AssetImportComponent } from './asset-import.component';
 import {
@@ -94,6 +100,8 @@ export class AssetsComponent implements OnInit, OnDestroy {
     assetType: 'EQUITY',
     status: 'ACTIVE',
   };
+  /** Optional; blank creates the asset without a price. */
+  createPrice: number | null = null;
   createLoading = signal(false);
   createError = signal<string | null>(null);
   createSuccess = signal<string | null>(null);
@@ -101,6 +109,9 @@ export class AssetsComponent implements OnInit, OnDestroy {
   editingId = signal<number | null>(null);
   editingAsset = signal<Asset | null>(null);
   patchStatus: AssetStatus = 'ACTIVE';
+  patchPrice: number | null = null;
+  /** Price is only sent when the field was edited, so a status-only save keeps the existing price timestamp. */
+  patchPriceTouched = false;
   patchLoading = signal(false);
   patchError = signal<string | null>(null);
 
@@ -119,6 +130,8 @@ export class AssetsComponent implements OnInit, OnDestroy {
     { id: 'symbol-desc', label: 'Symbol Z → A', field: 'assetIdentifierSymbol', direction: 'desc' },
     { id: 'name-asc', label: 'Name A → Z', field: 'assetName', direction: 'asc' },
     { id: 'name-desc', label: 'Name Z → A', field: 'assetName', direction: 'desc' },
+    { id: 'price-asc', label: 'Price low → high', field: 'assetPrice', direction: 'asc' },
+    { id: 'price-desc', label: 'Price high → low', field: 'assetPrice', direction: 'desc' },
     { id: 'status-asc', label: 'Status A → Z', field: 'status', direction: 'asc' },
   ];
 
@@ -318,6 +331,11 @@ export class AssetsComponent implements OnInit, OnDestroy {
       this.createError.set('Symbol and name are required.');
       return;
     }
+    const priceError = validateOptionalAssetPrice(this.createPrice);
+    if (priceError) {
+      this.createError.set(priceError);
+      return;
+    }
     this.createLoading.set(true);
     this.createError.set(null);
     this.createSuccess.set(null);
@@ -327,6 +345,9 @@ export class AssetsComponent implements OnInit, OnDestroy {
       assetType: this.createModel.assetType,
       status: this.createModel.status,
     };
+    if (this.createPrice != null && String(this.createPrice).trim() !== '') {
+      body.assetPrice = Number(this.createPrice);
+    }
     this.assetApi.createAsset(body).subscribe({
       next: (asset) => {
         this.createLoading.set(false);
@@ -337,6 +358,7 @@ export class AssetsComponent implements OnInit, OnDestroy {
           assetType: 'EQUITY',
           status: 'ACTIVE',
         };
+        this.createPrice = null;
         this.showCreateForm.set(false);
         this.load(0);
       },
@@ -356,6 +378,8 @@ export class AssetsComponent implements OnInit, OnDestroy {
       next: (detail) => {
         this.editingAsset.set(detail);
         this.patchStatus = detail.status;
+        this.patchPrice = detail.assetPrice;
+        this.patchPriceTouched = false;
         this.patchLoading.set(false);
       },
       error: () => {
@@ -375,9 +399,22 @@ export class AssetsComponent implements OnInit, OnDestroy {
   savePatch(): void {
     const id = this.editingId();
     if (id == null) return;
+    const body: PatchAssetRequest = { status: this.patchStatus };
+    const priceText = this.patchPrice == null ? '' : String(this.patchPrice).trim();
+    if (this.patchPriceTouched && priceText) {
+      const priceError = validateOptionalAssetPrice(priceText);
+      if (priceError) {
+        this.patchError.set(priceError);
+        return;
+      }
+      body.assetPrice = Number(priceText);
+    } else if (this.patchPriceTouched && this.editingAsset()?.assetPrice != null) {
+      this.patchError.set('A price cannot be cleared once set. Enter a positive price.');
+      return;
+    }
     this.patchLoading.set(true);
     this.patchError.set(null);
-    this.assetApi.patchAsset(id, { status: this.patchStatus }).subscribe({
+    this.assetApi.patchAsset(id, body).subscribe({
       next: () => {
         this.patchLoading.set(false);
         this.cancelEdit();
@@ -391,6 +428,8 @@ export class AssetsComponent implements OnInit, OnDestroy {
   }
 
   statusClass = assetStatusBadgeClass;
+  formatPrice = formatAssetPrice;
+  formatPriceAsOf = formatPriceAsOf;
 
   typePillClass(type: AssetType): string {
     if (type === 'EQUITY') return 'type-pill type-equity';

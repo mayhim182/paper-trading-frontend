@@ -1,7 +1,7 @@
 import { Holding } from '../models/asset.model';
 import { PurseTransactionResponse } from '../models/purse.model';
 import { TradeTransaction } from '../models/trade.model';
-import { realisedPnlLabel } from './realised-pnl.util';
+import { formatAssetPrice, formatOptionalMoney, formatPriceAsOf } from './price.util';
 
 export type UserReportExportKind = 'purse' | 'trades' | 'realisedPnl' | 'holdings';
 
@@ -14,6 +14,16 @@ function formatMoneyPlain(value: string | number): string {
   const num = Number(value);
   if (!Number.isFinite(num)) return String(value);
   return num.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+/** jsPDF's Helvetica can't draw ₹ or U+2212 (−), so PDF P&L cells use ASCII signs; headers already say INR. */
+function pdfSignedAmount(value: string | number | null | undefined): string {
+  if (value == null || String(value).trim() === '') return '—';
+  const num = Number(value);
+  if (!Number.isFinite(num)) return String(value);
+  if (num > 0) return `+${formatMoneyPlain(num)}`;
+  if (num < 0) return `-${formatMoneyPlain(Math.abs(num))}`;
+  return formatMoneyPlain(num);
 }
 
 function formatWhen(iso: string): string {
@@ -47,7 +57,7 @@ export function buildUserReportTable(
         r.transactionType,
         r.assetName ?? `#${r.assetId}`,
         formatMoneyPlain(r.transactionAmount),
-        realisedPnlLabel(r.realisedPnl, r.transactionType),
+        r.transactionType === 'BUY' ? '—' : pdfSignedAmount(r.realisedPnl),
         formatWhen(r.timestamp),
       ]),
     };
@@ -60,20 +70,34 @@ export function buildUserReportTable(
         r.assetName ?? `#${r.assetId}`,
         r.quantity,
         formatMoneyPlain(r.transactionAmount),
-        realisedPnlLabel(r.realisedPnl, r.transactionType),
+        pdfSignedAmount(r.realisedPnl),
         formatWhen(r.timestamp),
       ]),
     };
   }
 
   return {
-    headers: ['Asset', 'Asset ID', 'Quantity', 'Avg price (INR)', 'Cost basis (INR)'],
+    headers: [
+      'Asset',
+      'Asset ID',
+      'Quantity',
+      'Avg price (INR)',
+      'Cost basis (INR)',
+      'Current price (INR)',
+      'Current value (INR)',
+      'Unrealised P&L (INR)',
+      'Price as of',
+    ],
     rows: holdingRows.map((h) => [
       h.assetName ?? '—',
       String(h.assetId),
       h.quantity,
       formatMoneyPlain(h.averageUnitPrice),
       formatMoneyPlain(h.purchaseAmount),
+      formatAssetPrice(h.currentPrice),
+      formatOptionalMoney(h.currentValue),
+      pdfSignedAmount(h.unrealisedPnl),
+      formatPriceAsOf(h.priceAsOf) ?? 'No price set',
     ]),
   };
 }

@@ -5,8 +5,12 @@ import {
   HoldingListSort,
 } from '../models/asset.model';
 
+/** 'profit' / 'loss' only match priced holdings; unpriced ones (null P&L) are excluded by the API. */
+export type HoldingPnlFilter = 'all' | 'profit' | 'loss';
+
 export interface HoldingListUiQuery {
   assetNameContains?: string;
+  unrealisedPnl?: HoldingPnlFilter;
   sorts?: HoldingListSort[];
 }
 
@@ -19,6 +23,11 @@ export function buildHoldingListOptions(
   const name = ui.assetNameContains?.trim();
   if (name) {
     filters.push({ field: 'assetName', operator: 'contains', value: name });
+  }
+  if (ui.unrealisedPnl === 'profit') {
+    filters.push({ field: 'unrealisedPnl', operator: 'gt', value: '0' });
+  } else if (ui.unrealisedPnl === 'loss') {
+    filters.push({ field: 'unrealisedPnl', operator: 'lt', value: '0' });
   }
   return {
     page,

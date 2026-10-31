@@ -7,6 +7,10 @@ export interface Asset {
   assetName: string;
   assetType: AssetType;
   status: AssetStatus;
+  /** Null until a price has been set. */
+  assetPrice: number | null;
+  /** When the price was last set; unrealised P&L is "as of" this time. */
+  priceUpdatedAt: string | null;
 }
 
 export interface AssetListResponse {
@@ -21,6 +25,7 @@ export type AssetListFilterField =
   | 'assetIdentifierSymbol'
   | 'assetName'
   | 'assetType'
+  | 'assetPrice'
   | 'status';
 
 export type AssetListStringFilterOperator = 'eq' | 'ne' | 'contains' | 'startsWith';
@@ -43,6 +48,7 @@ export type AssetListSortField =
   | 'assetIdentifierSymbol'
   | 'assetName'
   | 'assetType'
+  | 'assetPrice'
   | 'status';
 
 export interface AssetListSort {
@@ -62,10 +68,13 @@ export interface CreateAssetRequest {
   assetName: string;
   assetType: AssetType;
   status?: AssetStatus | null;
+  assetPrice?: number;
 }
 
 export interface PatchAssetRequest {
   status?: AssetStatus;
+  /** Setting a price (even the same value) also moves priceUpdatedAt to now. */
+  assetPrice?: number;
 }
 
 export interface Holding {
@@ -76,6 +85,13 @@ export interface Holding {
   purchaseAmount: string;
   averageUnitPrice: string;
   updatedAt: string;
+  /** The four fields below are null when the asset has no price yet. */
+  currentPrice: string | number | null;
+  currentValue: string | number | null;
+  /** currentValue − purchaseAmount (buy brokerage included, exit brokerage not deducted). */
+  unrealisedPnl: string | number | null;
+  /** When the asset price was last updated — values are not real-time. */
+  priceAsOf: string | null;
 }
 
 export type HoldingListFilterField =
@@ -84,7 +100,11 @@ export type HoldingListFilterField =
   | 'quantity'
   | 'purchaseAmount'
   | 'averageUnitPrice'
-  | 'updatedAt';
+  | 'updatedAt'
+  | 'currentPrice'
+  | 'currentValue'
+  | 'unrealisedPnl'
+  | 'priceAsOf';
 
 export type HoldingListStringFilterOperator = 'eq' | 'ne' | 'contains' | 'startsWith' | 'in';
 
@@ -107,7 +127,11 @@ export type HoldingListSortField =
   | 'quantity'
   | 'purchaseAmount'
   | 'averageUnitPrice'
-  | 'updatedAt';
+  | 'updatedAt'
+  | 'currentPrice'
+  | 'currentValue'
+  | 'unrealisedPnl'
+  | 'priceAsOf';
 
 export interface HoldingListSort {
   field: HoldingListSortField;

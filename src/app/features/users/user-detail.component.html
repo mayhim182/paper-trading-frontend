@@ -53,6 +53,19 @@
             <dd>{{ holdingsTotalElements() }}</dd>
           </div>
           <div class="stat-tile">
+            <dt>Unrealised P&amp;L</dt>
+            <dd [class]="signedPnlClass(unrealisedPnlSummary()?.unrealisedPnl)">
+              {{ signedPnlLabel(unrealisedPnlSummary()?.unrealisedPnl) }}
+            </dd>
+            @if (unrealisedPnlSummary(); as up) {
+              @if (formatPriceAsOf(up.priceAsOf); as asOf) {
+                <p class="ud-stat-note">as per {{ asOf }}</p>
+              } @else if (up.unpricedHoldingCount > 0) {
+                <p class="ud-stat-note">No prices set yet</p>
+              }
+            }
+          </div>
+          <div class="stat-tile">
             <dt>Trades</dt>
             <dd>{{ trades().length }}</dd>
           </div>
@@ -336,13 +349,47 @@
           <header class="ud-panel-head">
             <h2>Portfolio holdings</h2>
             <p>
-              Open positions and cost basis for this account.
+              Open positions, cost basis and unrealised P&amp;L for this account.
               @if (holdingsTotalElements() > 0) {
                 · {{ holdingsTotalElements() }} positions · Page {{ holdingsPage() + 1 }} of
                 {{ holdingsTotalPages() || 1 }}
               }
             </p>
           </header>
+          @if (unrealisedPnlSummary(); as up) {
+            @if (up.pricedHoldingCount + up.unpricedHoldingCount > 0) {
+              <dl class="ud-mini-stat-strip ud-unrealised-strip">
+                <div class="stat-tile">
+                  <dt>Invested (priced)</dt>
+                  <dd>{{ up.investedAmount == null ? '—' : '₹' + formatOptionalMoney(up.investedAmount) }}</dd>
+                </div>
+                <div class="stat-tile">
+                  <dt>Current value</dt>
+                  <dd>{{ up.currentValue == null ? '—' : '₹' + formatOptionalMoney(up.currentValue) }}</dd>
+                </div>
+                <div class="stat-tile">
+                  <dt>Unrealised P&amp;L</dt>
+                  <dd [class]="signedPnlClass(up.unrealisedPnl)">{{ signedPnlLabel(up.unrealisedPnl) }}</dd>
+                </div>
+                <div class="stat-tile">
+                  <dt>Priced holdings</dt>
+                  <dd>{{ up.pricedHoldingCount }} / {{ up.pricedHoldingCount + up.unpricedHoldingCount }}</dd>
+                </div>
+              </dl>
+              <p class="ud-field-hint ud-unrealised-note">
+                @if (formatPriceAsOf(up.priceAsOf); as asOf) {
+                  Unrealised P&amp;L is as per asset prices last updated {{ asOf }} (oldest price shown) — not
+                  real-time. Buy brokerage is included in cost; exit brokerage is not deducted.
+                } @else {
+                  No asset prices are set yet, so unrealised P&amp;L can't be calculated. Set prices under Assets.
+                }
+                @if (up.unpricedHoldingCount > 0 && up.pricedHoldingCount > 0) {
+                  {{ up.unpricedHoldingCount }} holding{{ up.unpricedHoldingCount === 1 ? '' : 's' }} without a
+                  price {{ up.unpricedHoldingCount === 1 ? 'is' : 'are' }} excluded from the totals.
+                }
+              </p>
+            }
+          }
           <div class="ud-holdings-toolbar">
             <label class="ud-holdings-field">
               <span class="ud-field-label">Asset name</span>
@@ -353,6 +400,16 @@
                 (ngModelChange)="onHoldingsAssetNameInput()"
                 placeholder="Search by name"
                 autocomplete="off"
+              />
+            </label>
+            <label class="ud-holdings-field">
+              <span class="ud-field-label">Unrealised P&amp;L</span>
+              <app-pt-select
+                variant="catalog"
+                name="holdingsPnlFilter"
+                [(ngModel)]="holdingsPnlFilter"
+                (ngModelChange)="onHoldingsPnlFilterChange()"
+                [options]="holdingPnlFilterOptions"
               />
             </label>
             <label class="ud-holdings-field">
@@ -378,6 +435,10 @@
                     <th class="num">Quantity</th>
                     <th class="num">Avg price (₹)</th>
                     <th class="num">Cost basis (₹)</th>
+                    <th class="num">Current price (₹)</th>
+                    <th class="num">Current value (₹)</th>
+                    <th class="num">Unrealised P&amp;L (₹)</th>
+                    <th>Price as of</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -390,6 +451,12 @@
                       <td class="num">{{ h.quantity }}</td>
                       <td class="num">₹{{ formatMoney(h.averageUnitPrice) }}</td>
                       <td class="num">₹{{ formatMoney(h.purchaseAmount) }}</td>
+                      <td class="num">{{ formatPrice(h.currentPrice) }}</td>
+                      <td class="num">{{ formatOptionalMoney(h.currentValue) }}</td>
+                      <td class="num">
+                        <span [class]="signedPnlClass(h.unrealisedPnl)">{{ signedPnlLabel(h.unrealisedPnl) }}</span>
+                      </td>
+                      <td class="ud-muted">{{ formatPriceAsOf(h.priceAsOf) ?? 'No price set' }}</td>
                     </tr>
                   }
                 </tbody>
@@ -423,10 +490,17 @@
               </div>
             </footer>
           } @else if (!holdingsLoading()) {
-            <div class="ud-empty">
-              <p class="ud-empty-title">No holdings yet</p>
-              <p class="pt-hint">Execute a buy trade to build this portfolio.</p>
-            </div>
+            @if (holdingsFilterActive()) {
+              <div class="ud-empty">
+                <p class="ud-empty-title">No holdings match these filters</p>
+                <p class="pt-hint">Holdings without a price never match the profit / loss filter.</p>
+              </div>
+            } @else {
+              <div class="ud-empty">
+                <p class="ud-empty-title">No holdings yet</p>
+                <p class="pt-hint">Execute a buy trade to build this portfolio.</p>
+              </div>
+            }
           }
         </section>
       }
@@ -861,6 +935,9 @@
                       <th class="num">Quantity</th>
                       <th class="num">Avg price (₹)</th>
                       <th class="num">Cost basis (₹)</th>
+                      <th class="num">Current value (₹)</th>
+                      <th class="num">Unrealised P&amp;L (₹)</th>
+                      <th>Price as of</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -873,6 +950,11 @@
                         <td class="num">{{ h.quantity }}</td>
                         <td class="num">₹{{ formatMoney(h.averageUnitPrice) }}</td>
                         <td class="num">₹{{ formatMoney(h.purchaseAmount) }}</td>
+                        <td class="num">{{ formatOptionalMoney(h.currentValue) }}</td>
+                        <td class="num">
+                          <span [class]="signedPnlClass(h.unrealisedPnl)">{{ signedPnlLabel(h.unrealisedPnl) }}</span>
+                        </td>
+                        <td class="ud-muted">{{ formatPriceAsOf(h.priceAsOf) ?? 'No price set' }}</td>
                       </tr>
                     }
                   </tbody>
