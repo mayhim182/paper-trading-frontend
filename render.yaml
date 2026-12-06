@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: paper-trading-frontend
+    runtime: static
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist/frontend/browser
+    routes:
+      # SPA fallback: let Angular's router handle deep links such as /users/1
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: NODE_VERSION
+        value: 22.22.0
